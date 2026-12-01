@@ -27,6 +27,7 @@ import rehab.domain.policy.UnlockPolicy
 import rehab.domain.time.Clock
 import rehab.domain.usage.UsageTracker
 import rehab.rules.DefaultCatalog
+import rehab.rules.MessagesMemory
 import rehab.rules.ScreenDetector
 import rehab.rules.SnapshotBuilder
 import java.io.File
@@ -52,6 +53,8 @@ class AppGraph(context: Context) {
 
     val catalog = DefaultCatalog.create()
     val detector = ScreenDetector(catalog)
+    // Mémoire des messages (v0.8.0) : confinée au fil "rehab-engine", comme usageTracker.
+    val messagesMemory = MessagesMemory(catalog)
     val snapshotBuilder = SnapshotBuilder()
     val capture = CaptureCoordinator(File(context.filesDir, "captures"), clock::zone)
     val detectionState = DetectionState()

@@ -22,6 +22,7 @@ import rehab.domain.model.Decision
 import rehab.domain.model.Event
 import rehab.domain.policy.PressOutcome
 import rehab.rules.Detection
+import rehab.rules.MessagesMemory
 import rehab.rules.catalog.InstagramRules
 import rehab.rules.SnapshotBuilder
 import java.time.Duration
@@ -281,7 +282,11 @@ class RehabAccessibilityService : AccessibilityService() {
             truncatedLogged.remove(pkg)
         }
 
-        val detection = graph.detector.detect(snapshot)
+        // Mémoire des messages (v0.8.0) : appliquée avant la capture et « Dernière détection », qui montrent donc
+        // l'écran tel que le moteur le juge (`instagram.dm` pendant la mémoire).
+        val memory = graph.messagesMemory.apply(pkg, graph.detector.detect(snapshot), now)
+        memory.change?.let(::logMemory)
+        val detection = memory.detection
         // La capture a toujours lieu, troncature comprise (écran Debug) : on lui passe le
         // `screenId` détecté, désormais connu à ce point de `process()`, pour un nom de fichier
         // lisible (voir CaptureNames).
@@ -357,10 +362,23 @@ class RehabAccessibilityService : AccessibilityService() {
         overlay.hide()
         testOverlayShown = false
         stopTicker()
+        // Plus aucune fenêtre suivie, écran éteint ou service arrêté : la mémoire des messages prend fin.
+        graph.messagesMemory.clear()?.let(::logMemory)
         // On quitte une app catalogue (ou l'écran s'éteint) : le dernier `LastDetection` publié ne décrit
         // plus l'écran courant (écran Debug). L'alerte Accueil de hors-plage vient de `versionChecker`.
         graph.detectionState.last.value = null
         graph.usageTracker.closeOpen(graph.clock.now())
+    }
+
+    /** Une ligne logcat par ouverture ou fin de la mémoire des messages : la raison seulement, aucun contenu d'écran. */
+    private fun logMemory(change: MessagesMemory.Change) {
+        val text = when (change) {
+            MessagesMemory.Change.OPENED -> "ouverte"
+            MessagesMemory.Change.ENDED_BY_SCREEN -> "terminée : autre onglet, Reel, post ou profil"
+            MessagesMemory.Change.EXPIRED -> "terminée : 5 min sans messages"
+            MessagesMemory.Change.CLEARED -> "effacée : app quittée, écran éteint ou service arrêté"
+        }
+        Log.i("Rehab", "Mémoire des messages $text")
     }
 
     private fun startTicker() {
