@@ -3,6 +3,7 @@ package rehab.rules.catalog
 import rehab.domain.model.TargetId
 import rehab.rules.KnownScreen
 import rehab.rules.Matcher
+import rehab.rules.MessagesMemoryRules
 import rehab.rules.PackageRules
 import rehab.rules.TargetRule
 import rehab.rules.VersionRange
@@ -44,6 +45,25 @@ object InstagramRules {
         dmContainer("message_list"),
     ))
 
+    /**
+     * Fin de la mémoire des messages (v0.8.0), relevée sur Instagram 456.1 et 457.0 (captures v07 et v08) :
+     * - un autre onglet que Messages est actif dans la barre d'onglets ;
+     * - le lecteur de Reels : un Reel ou un post ouvert depuis une conversation s'y affiche (`clips_viewer_container`
+     *   qui couvre l'écran, ou ses boutons J'aime/commentaire `clips_ufi_component`). Les photos et vidéos privées
+     *   s'ouvrent ailleurs (`media_viewer_*`) ;
+     * - un profil : `profile_header_container` ou `profile_action_bar`, absents de la carte de profil qui ouvre une
+     *   conversation et des détails de conversation.
+     * Une story ouverte depuis une conversation reste couverte par la mémoire (décision du 2026-12-01).
+     */
+    private val leavesMessages = Matcher.AnyOf(
+        listOf("feed_tab", "clips_tab", "search_tab", "profile_tab").map(::tabActive) + listOf(
+            dmContainer("clips_viewer_container"),
+            Matcher.ViewId("clips_ufi_component"),
+            Matcher.ViewId("profile_header_container"),
+            Matcher.ViewId("profile_action_bar"),
+        ),
+    )
+
     val PACKAGE_RULES = PackageRules(
         packageName = PACKAGE,
         testedVersions = VersionRange("447.0", "481.0"),
@@ -58,5 +78,6 @@ object InstagramRules {
         // Relevé sur le Pixel le 2026-11-21 (Instagram 456.1) : ouvre la liste des conversations.
         // `https://www.instagram.com/direct/inbox/` ouvre le fil : ne pas l'utiliser.
         messagesUri = "instagram://direct-inbox",
+        messagesMemory = MessagesMemoryRules(dmScreenId = "instagram.dm", exitMatcher = leavesMessages),
     )
 }

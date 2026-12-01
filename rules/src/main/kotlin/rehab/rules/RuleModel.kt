@@ -1,6 +1,7 @@
 package rehab.rules
 
 import rehab.domain.model.TargetId
+import java.time.Duration
 
 /** Une cible : [screenMatchers] doivent tous matcher un nœud et aucun de [excludeMatchers] ; si [triggerMatchers] est non vide, au moins un doit matcher pour activer la cible. */
 data class TargetRule(
@@ -28,6 +29,18 @@ data class PackageRules(
      * v0.7.1). `null` = pas d'ouverture fiable : le lien n'est pas affiché pour cette app.
      */
     val messagesUri: String? = null,
+    /** Mémoire des messages (v0.8.0, voir [MessagesMemory]) ; `null` = chaque écran est jugé seul. */
+    val messagesMemory: MessagesMemoryRules? = null,
+)
+
+/**
+ * Mémoire des messages d'une app : après un écran [dmScreenId], les écrans suivants sont des messages jusqu'à ce que
+ * [exitMatcher] corresponde (autre onglet, Reel, post, profil) ou que [timeout] passe sans revoir [dmScreenId].
+ */
+data class MessagesMemoryRules(
+    val dmScreenId: String,
+    val exitMatcher: Matcher,
+    val timeout: Duration = Duration.ofMinutes(5),
 )
 
 data class Detection(
@@ -36,6 +49,8 @@ data class Detection(
     val navBarBounds: Bounds?,
     val unknownScreen: Boolean,
     val homeTabSelected: Boolean,
+    /** L'écran met fin à la mémoire des messages ([MessagesMemoryRules.exitMatcher]). */
+    val leavesMessages: Boolean = false,
 ) {
     companion object {
         val NONE = Detection(null, null, null, unknownScreen = true, homeTabSelected = false)
