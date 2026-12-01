@@ -1,0 +1,1296 @@
+{
+    "packageName": "com.instagram.android",
+    "appVersion": "457.0.0.55.73",
+    "capturedAt": 1796164515759,
+    "nodes": [
+        {
+            "id": null,
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 0,
+                "right": 1080,
+                "bottom": 2400
+            },
+            "selected": false,
+            "depth": 0
+        },
+        {
+            "id": null,
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 0,
+                "right": 1080,
+                "bottom": 2400
+            },
+            "selected": false,
+            "depth": 1
+        },
+        {
+            "id": null,
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 0,
+                "right": 1080,
+                "bottom": 2400
+            },
+            "selected": false,
+            "depth": 2
+        },
+        {
+            "id": "com.instagram.android:id/action_bar_root",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 0,
+                "right": 1080,
+                "bottom": 2400
+            },
+            "selected": false,
+            "depth": 3
+        },
+        {
+            "id": "android:id/content",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 0,
+                "right": 1080,
+                "bottom": 2400
+            },
+            "selected": false,
+            "depth": 4
+        },
+        {
+            "id": "com.instagram.android:id/layout_container_parent",
+            "className": "android.view.ViewGroup",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 0,
+                "right": 1080,
+                "bottom": 2400
+            },
+            "selected": false,
+            "depth": 5
+        },
+        {
+            "id": "com.instagram.android:id/layout_container_main",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 132,
+                "right": 1080,
+                "bottom": 2274
+            },
+            "selected": false,
+            "depth": 6
+        },
+        {
+            "id": "com.instagram.android:id/thread_fragment_container",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 132,
+                "right": 1080,
+                "bottom": 2274
+            },
+            "selected": false,
+            "depth": 7
+        },
+        {
+            "id": "com.instagram.android:id/thread_background_view_container",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 132,
+                "right": 1080,
+                "bottom": 2274
+            },
+            "selected": false,
+            "depth": 8
+        },
+        {
+            "id": "com.instagram.android:id/thread_background_view",
+            "className": "android.widget.ImageView",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 132,
+                "right": 1080,
+                "bottom": 2142
+            },
+            "selected": false,
+            "depth": 9
+        },
+        {
+            "id": "com.instagram.android:id/message_actions_fragment",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 132,
+                "right": 1080,
+                "bottom": 2274
+            },
+            "selected": false,
+            "depth": 8
+        },
+        {
+            "id": "com.instagram.android:id/direct_thread_header",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 132,
+                "right": 1080,
+                "bottom": 279
+            },
+            "selected": false,
+            "depth": 8
+        },
+        {
+            "id": "com.instagram.android:id/header_left_button",
+            "className": "android.widget.ImageView",
+            "text": null,
+            "contentDesc": "d12",
+            "bounds": {
+                "left": 0,
+                "top": 132,
+                "right": 147,
+                "bottom": 279
+            },
+            "selected": false,
+            "depth": 9
+        },
+        {
+            "id": "com.instagram.android:id/header_avatar",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 178,
+                "top": 158,
+                "right": 273,
+                "bottom": 253
+            },
+            "selected": false,
+            "depth": 9
+        },
+        {
+            "id": "com.instagram.android:id/header_avatar",
+            "className": "android.widget.ImageView",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 188,
+                "top": 168,
+                "right": 262,
+                "bottom": 242
+            },
+            "selected": false,
+            "depth": 10
+        },
+        {
+            "id": "com.instagram.android:id/header_title_subtitle_container",
+            "className": "android.widget.Button",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 304,
+                "top": 160,
+                "right": 776,
+                "bottom": 250
+            },
+            "selected": false,
+            "depth": 9
+        },
+        {
+            "id": "com.instagram.android:id/header_title",
+            "className": "android.widget.Button",
+            "text": "t16",
+            "contentDesc": "d16",
+            "bounds": {
+                "left": 304,
+                "top": 160,
+                "right": 418,
+                "bottom": 208
+            },
+            "selected": false,
+            "depth": 10
+        },
+        {
+            "id": "com.instagram.android:id/header_subtitle",
+            "className": "android.widget.Button",
+            "text": null,
+            "contentDesc": "d17",
+            "bounds": {
+                "left": 304,
+                "top": 208,
+                "right": 776,
+                "bottom": 250
+            },
+            "selected": false,
+            "depth": 10
+        },
+        {
+            "id": "com.instagram.android:id/header_right_buttons",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 807,
+                "top": 132,
+                "right": 1059,
+                "bottom": 279
+            },
+            "selected": false,
+            "depth": 9
+        },
+        {
+            "id": null,
+            "className": "android.widget.ImageView",
+            "text": null,
+            "contentDesc": "d19",
+            "bounds": {
+                "left": 807,
+                "top": 132,
+                "right": 933,
+                "bottom": 279
+            },
+            "selected": false,
+            "depth": 10
+        },
+        {
+            "id": null,
+            "className": "android.widget.ImageView",
+            "text": null,
+            "contentDesc": "d20",
+            "bounds": {
+                "left": 933,
+                "top": 132,
+                "right": 1059,
+                "bottom": 279
+            },
+            "selected": false,
+            "depth": 10
+        },
+        {
+            "id": "com.instagram.android:id/direct_thread_content_below_action_bar",
+            "className": "android.view.ViewGroup",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 279,
+                "right": 1080,
+                "bottom": 2274
+            },
+            "selected": false,
+            "depth": 8
+        },
+        {
+            "id": "com.instagram.android:id/thread_toggle_child_fragment_container",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 279,
+                "right": 1080,
+                "bottom": 2274
+            },
+            "selected": false,
+            "depth": 9
+        },
+        {
+            "id": "com.instagram.android:id/thread_view_root",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 279,
+                "right": 1080,
+                "bottom": 2274
+            },
+            "selected": false,
+            "depth": 10
+        },
+        {
+            "id": "com.instagram.android:id/message_thread_container",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 279,
+                "right": 1080,
+                "bottom": 2274
+            },
+            "selected": false,
+            "depth": 11
+        },
+        {
+            "id": "com.instagram.android:id/message_list_refresh_container",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 279,
+                "right": 1080,
+                "bottom": 2188
+            },
+            "selected": false,
+            "depth": 12
+        },
+        {
+            "id": "com.instagram.android:id/message_list",
+            "className": "androidx.recyclerview.widget.RecyclerView",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 279,
+                "right": 1080,
+                "bottom": 2188
+            },
+            "selected": false,
+            "depth": 13
+        },
+        {
+            "id": null,
+            "className": "com.facebook.compose.view.MetaComposeView",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 279,
+                "right": 1080,
+                "bottom": 396
+            },
+            "selected": false,
+            "depth": 14
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": -407,
+                "right": 1080,
+                "bottom": 396
+            },
+            "selected": false,
+            "depth": 15
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 613,
+                "top": -407,
+                "right": 1059,
+                "bottom": 396
+            },
+            "selected": false,
+            "depth": 16
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 613,
+                "top": -407,
+                "right": 1059,
+                "bottom": 396
+            },
+            "selected": false,
+            "depth": 17
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 613,
+                "top": -407,
+                "right": 1059,
+                "bottom": 396
+            },
+            "selected": false,
+            "depth": 18
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 613,
+                "top": 296,
+                "right": 1059,
+                "bottom": 396
+            },
+            "selected": false,
+            "depth": 18
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 613,
+                "top": 269,
+                "right": 740,
+                "bottom": 396
+            },
+            "selected": false,
+            "depth": 18
+        },
+        {
+            "id": "com.instagram.android:id/message_content",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 400,
+                "right": 1080,
+                "bottom": 1484
+            },
+            "selected": false,
+            "depth": 14
+        },
+        {
+            "id": "com.instagram.android:id/message_content_horizontal_linear_layout",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 400,
+                "right": 1059,
+                "bottom": 1484
+            },
+            "selected": false,
+            "depth": 15
+        },
+        {
+            "id": "com.instagram.android:id/message_content_vertical_linear_layout",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 400,
+                "right": 1059,
+                "bottom": 1484
+            },
+            "selected": false,
+            "depth": 16
+        },
+        {
+            "id": "com.instagram.android:id/message_placeholder_container",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 324,
+                "top": 400,
+                "right": 1059,
+                "bottom": 1484
+            },
+            "selected": false,
+            "depth": 17
+        },
+        {
+            "id": "com.instagram.android:id/message_content_horizontal_placeholder_container",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 324,
+                "top": 400,
+                "right": 1059,
+                "bottom": 1484
+            },
+            "selected": false,
+            "depth": 18
+        },
+        {
+            "id": "com.instagram.android:id/message_content_shortcut_buttons_container",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 324,
+                "top": 900,
+                "right": 408,
+                "bottom": 984
+            },
+            "selected": false,
+            "depth": 19
+        },
+        {
+            "id": "com.instagram.android:id/message_content_shortcut_stubs",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 324,
+                "top": 900,
+                "right": 408,
+                "bottom": 984
+            },
+            "selected": false,
+            "depth": 20
+        },
+        {
+            "id": "com.instagram.android:id/forwarding_shortcut_button",
+            "className": "android.widget.ImageView",
+            "text": null,
+            "contentDesc": "d41",
+            "bounds": {
+                "left": 324,
+                "top": 900,
+                "right": 408,
+                "bottom": 984
+            },
+            "selected": false,
+            "depth": 21
+        },
+        {
+            "id": "com.instagram.android:id/message_content_generic_xma_container",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 429,
+                "top": 400,
+                "right": 1059,
+                "bottom": 1484
+            },
+            "selected": false,
+            "depth": 19
+        },
+        {
+            "id": "com.instagram.android:id/xma_bubble_container",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 429,
+                "top": 400,
+                "right": 1059,
+                "bottom": 1484
+            },
+            "selected": false,
+            "depth": 20
+        },
+        {
+            "id": "com.instagram.android:id/header_container",
+            "className": "android.view.ViewGroup",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 429,
+                "top": 400,
+                "right": 1059,
+                "bottom": 536
+            },
+            "selected": false,
+            "depth": 21
+        },
+        {
+            "id": "com.instagram.android:id/avatar",
+            "className": "android.widget.ImageView",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 455,
+                "top": 426,
+                "right": 539,
+                "bottom": 510
+            },
+            "selected": false,
+            "depth": 22
+        },
+        {
+            "id": "com.instagram.android:id/title_container",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 571,
+                "top": 441,
+                "right": 1033,
+                "bottom": 495
+            },
+            "selected": false,
+            "depth": 22
+        },
+        {
+            "id": "com.instagram.android:id/title",
+            "className": "android.widget.TextView",
+            "text": "t47",
+            "contentDesc": null,
+            "bounds": {
+                "left": 571,
+                "top": 441,
+                "right": 722,
+                "bottom": 495
+            },
+            "selected": false,
+            "depth": 23
+        },
+        {
+            "id": "com.instagram.android:id/media_container",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 429,
+                "top": 536,
+                "right": 1059,
+                "bottom": 1323
+            },
+            "selected": false,
+            "depth": 21
+        },
+        {
+            "id": "com.instagram.android:id/image",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 429,
+                "top": 536,
+                "right": 1059,
+                "bottom": 1323
+            },
+            "selected": false,
+            "depth": 22
+        },
+        {
+            "id": null,
+            "className": "android.widget.ImageView",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 429,
+                "top": 536,
+                "right": 1059,
+                "bottom": 1323
+            },
+            "selected": false,
+            "depth": 23
+        },
+        {
+            "id": "com.instagram.android:id/content_attribution",
+            "className": "android.widget.ImageView",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 943,
+                "top": 547,
+                "right": 1048,
+                "bottom": 652
+            },
+            "selected": false,
+            "depth": 22
+        },
+        {
+            "id": "com.instagram.android:id/caption_container",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 429,
+                "top": 1323,
+                "right": 1059,
+                "bottom": 1484
+            },
+            "selected": false,
+            "depth": 21
+        },
+        {
+            "id": "com.instagram.android:id/caption",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 461,
+                "top": 1355,
+                "right": 1027,
+                "bottom": 1452
+            },
+            "selected": false,
+            "depth": 22
+        },
+        {
+            "id": "com.instagram.android:id/caption_title",
+            "className": "android.widget.TextView",
+            "text": "t54",
+            "contentDesc": "d54",
+            "bounds": {
+                "left": 464,
+                "top": 1358,
+                "right": 1024,
+                "bottom": 1449
+            },
+            "selected": false,
+            "depth": 23
+        },
+        {
+            "id": null,
+            "className": "android.widget.TextView",
+            "text": "t55",
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 1516,
+                "right": 1080,
+                "bottom": 1599
+            },
+            "selected": false,
+            "depth": 14
+        },
+        {
+            "id": null,
+            "className": "com.facebook.compose.view.MetaComposeView",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 1631,
+                "right": 1080,
+                "bottom": 1733
+            },
+            "selected": false,
+            "depth": 14
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 1631,
+                "right": 1080,
+                "bottom": 1733
+            },
+            "selected": false,
+            "depth": 15
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 47,
+                "top": 1659,
+                "right": 121,
+                "bottom": 1733
+            },
+            "selected": false,
+            "depth": 16
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 21,
+                "top": 1633,
+                "right": 147,
+                "bottom": 1733
+            },
+            "selected": false,
+            "depth": 17
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 147,
+                "top": 1631,
+                "right": 612,
+                "bottom": 1733
+            },
+            "selected": false,
+            "depth": 16
+        },
+        {
+            "id": null,
+            "className": "android.widget.TextView",
+            "text": "t61",
+            "contentDesc": null,
+            "bounds": {
+                "left": 147,
+                "top": 1631,
+                "right": 612,
+                "bottom": 1733
+            },
+            "selected": false,
+            "depth": 17
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 570,
+                "top": 1631,
+                "right": 696,
+                "bottom": 1733
+            },
+            "selected": false,
+            "depth": 16
+        },
+        {
+            "id": null,
+            "className": "com.facebook.compose.view.MetaComposeView",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 1765,
+                "right": 1080,
+                "bottom": 1867
+            },
+            "selected": false,
+            "depth": 14
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 1765,
+                "right": 1080,
+                "bottom": 1867
+            },
+            "selected": false,
+            "depth": 15
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 931,
+                "top": 1765,
+                "right": 1059,
+                "bottom": 1867
+            },
+            "selected": false,
+            "depth": 16
+        },
+        {
+            "id": null,
+            "className": "android.widget.TextView",
+            "text": "t66",
+            "contentDesc": null,
+            "bounds": {
+                "left": 931,
+                "top": 1765,
+                "right": 1059,
+                "bottom": 1867
+            },
+            "selected": false,
+            "depth": 17
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 847,
+                "top": 1765,
+                "right": 973,
+                "bottom": 1867
+            },
+            "selected": false,
+            "depth": 16
+        },
+        {
+            "id": null,
+            "className": "android.widget.TextView",
+            "text": "t68",
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 1899,
+                "right": 1080,
+                "bottom": 1982
+            },
+            "selected": false,
+            "depth": 14
+        },
+        {
+            "id": null,
+            "className": "com.facebook.compose.view.MetaComposeView",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 2014,
+                "right": 1080,
+                "bottom": 2101
+            },
+            "selected": false,
+            "depth": 14
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 2014,
+                "right": 1080,
+                "bottom": 2101
+            },
+            "selected": false,
+            "depth": 15
+        },
+        {
+            "id": null,
+            "className": "android.widget.TextView",
+            "text": "t71",
+            "contentDesc": null,
+            "bounds": {
+                "left": 478,
+                "top": 2014,
+                "right": 1054,
+                "bottom": 2052
+            },
+            "selected": false,
+            "depth": 16
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 797,
+                "top": 2063,
+                "right": 1059,
+                "bottom": 2101
+            },
+            "selected": false,
+            "depth": 16
+        },
+        {
+            "id": null,
+            "className": "android.widget.TextView",
+            "text": "t73",
+            "contentDesc": null,
+            "bounds": {
+                "left": 797,
+                "top": 2063,
+                "right": 1059,
+                "bottom": 2101
+            },
+            "selected": false,
+            "depth": 17
+        },
+        {
+            "id": null,
+            "className": "android.view.View",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 713,
+                "top": 2019,
+                "right": 839,
+                "bottom": 2101
+            },
+            "selected": false,
+            "depth": 16
+        },
+        {
+            "id": "com.instagram.android:id/meta_ai_voice_container",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 279,
+                "right": 1080,
+                "bottom": 2117
+            },
+            "selected": false,
+            "depth": 12
+        },
+        {
+            "id": "com.instagram.android:id/direct_command_picker_container",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 279,
+                "right": 1080,
+                "bottom": 2101
+            },
+            "selected": false,
+            "depth": 9
+        },
+        {
+            "id": "com.instagram.android:id/message_composer_bar",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 2101,
+                "right": 1080,
+                "bottom": 2274
+            },
+            "selected": false,
+            "depth": 9
+        },
+        {
+            "id": "com.instagram.android:id/message_composer_reply_bar_container",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 2101,
+                "right": 1080,
+                "bottom": 2274
+            },
+            "selected": false,
+            "depth": 10
+        },
+        {
+            "id": "com.instagram.android:id/row_thread_composer_container",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 0,
+                "top": 2101,
+                "right": 1080,
+                "bottom": 2274
+            },
+            "selected": false,
+            "depth": 11
+        },
+        {
+            "id": "com.instagram.android:id/blurred_text_area_background",
+            "className": "android.widget.ImageView",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 21,
+                "top": 2122,
+                "right": 1059,
+                "bottom": 2253
+            },
+            "selected": false,
+            "depth": 12
+        },
+        {
+            "id": null,
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 21,
+                "top": 2122,
+                "right": 1059,
+                "bottom": 2253
+            },
+            "selected": false,
+            "depth": 12
+        },
+        {
+            "id": "com.instagram.android:id/row_thread_composer_textarea_container",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 21,
+                "top": 2122,
+                "right": 1059,
+                "bottom": 2253
+            },
+            "selected": false,
+            "depth": 13
+        },
+        {
+            "id": "com.instagram.android:id/row_thread_composer_shortcut_viewgroup",
+            "className": "android.widget.FrameLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 37,
+                "top": 2137,
+                "right": 137,
+                "bottom": 2237
+            },
+            "selected": false,
+            "depth": 14
+        },
+        {
+            "id": "com.instagram.android:id/row_thread_composer_button_camera",
+            "className": "android.widget.ImageView",
+            "text": null,
+            "contentDesc": "d84",
+            "bounds": {
+                "left": 37,
+                "top": 2137,
+                "right": 137,
+                "bottom": 2237
+            },
+            "selected": false,
+            "depth": 15
+        },
+        {
+            "id": "com.instagram.android:id/composer_content_container",
+            "className": "android.widget.LinearLayout",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 158,
+                "top": 2122,
+                "right": 621,
+                "bottom": 2253
+            },
+            "selected": false,
+            "depth": 14
+        },
+        {
+            "id": "com.instagram.android:id/row_thread_composer_edittext",
+            "className": "android.widget.EditText",
+            "text": "t86",
+            "contentDesc": null,
+            "bounds": {
+                "left": 158,
+                "top": 2122,
+                "right": 621,
+                "bottom": 2253
+            },
+            "selected": false,
+            "depth": 15
+        },
+        {
+            "id": "com.instagram.android:id/row_thread_composer_buttons_container",
+            "className": "android.view.ViewGroup",
+            "text": null,
+            "contentDesc": null,
+            "bounds": {
+                "left": 621,
+                "top": 2122,
+                "right": 1041,
+                "bottom": 2237
+            },
+            "selected": false,
+            "depth": 14
+        },
+        {
+            "id": "com.instagram.android:id/row_thread_composer_voice",
+            "className": "android.widget.ImageView",
+            "text": null,
+            "contentDesc": "d88",
+            "bounds": {
+                "left": 621,
+                "top": 2158,
+                "right": 726,
+                "bottom": 2221
+            },
+            "selected": false,
+            "depth": 15
+        },
+        {
+            "id": "com.instagram.android:id/row_thread_composer_button_gallery",
+            "className": "android.widget.ImageView",
+            "text": null,
+            "contentDesc": "d89",
+            "bounds": {
+                "left": 726,
+                "top": 2158,
+                "right": 831,
+                "bottom": 2221
+            },
+            "selected": false,
+            "depth": 15
+        },
+        {
+            "id": "com.instagram.android:id/row_thread_composer_button_sticker",
+            "className": "android.widget.ImageView",
+            "text": null,
+            "contentDesc": "d90",
+            "bounds": {
+                "left": 831,
+                "top": 2158,
+                "right": 936,
+                "bottom": 2221
+            },
+            "selected": false,
+            "depth": 15
+        },
+        {
+            "id": "com.instagram.android:id/row_thread_composer_button_overflow",
+            "className": "android.widget.ImageView",
+            "text": null,
+            "contentDesc": "d91",
+            "bounds": {
+                "left": 936,
+                "top": 2158,
+                "right": 1041,
+                "bottom": 2221
+            },
+            "selected": false,
+            "depth": 15
+        }
+    ],
+    "truncated": false
+}
