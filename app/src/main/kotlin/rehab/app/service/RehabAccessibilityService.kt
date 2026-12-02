@@ -282,15 +282,17 @@ class RehabAccessibilityService : AccessibilityService() {
             truncatedLogged.remove(pkg)
         }
 
-        // Mémoire des messages (v0.8.0) : appliquée avant la capture et « Dernière détection », qui montrent donc
-        // l'écran tel que le moteur le juge (`instagram.dm` pendant la mémoire).
-        val memory = graph.messagesMemory.apply(pkg, graph.detector.detect(snapshot), now)
-        memory.change?.let(::logMemory)
-        val detection = memory.detection
+        val raw = graph.detector.detect(snapshot)
         // La capture a toujours lieu, troncature comprise (écran Debug) : on lui passe le
         // `screenId` détecté, désormais connu à ce point de `process()`, pour un nom de fichier
-        // lisible (voir CaptureNames).
-        graph.capture.maybeSave(snapshot, detection.screenId)
+        // lisible (voir CaptureNames). Détection brute, avant la mémoire des messages : la capture sert à
+        // diagnostiquer les règles.
+        graph.capture.maybeSave(snapshot, raw.screenId)
+        // Mémoire des messages (v0.8.0) : « Dernière détection » et la décision voient l'écran tel que le moteur le
+        // juge (`instagram.dm` pendant la mémoire).
+        val memory = graph.messagesMemory.apply(pkg, raw, now)
+        memory.change?.let { logMemory(it, pkg) }
+        val detection = memory.detection
         // Raison lue ici, sur le thread "rehab-engine", puis publiée pour l'écran Debug.
         val degradedReasonAfter = graph.degraded.reason(pkg)
         graph.detectionState.last.value = LastDetection(
@@ -363,7 +365,7 @@ class RehabAccessibilityService : AccessibilityService() {
         testOverlayShown = false
         stopTicker()
         // Plus aucune fenêtre suivie, écran éteint ou service arrêté : la mémoire des messages prend fin.
-        graph.messagesMemory.clear()?.let(::logMemory)
+        graph.messagesMemory.clear()?.let { logMemory(it, null) }
         // On quitte une app catalogue (ou l'écran s'éteint) : le dernier `LastDetection` publié ne décrit
         // plus l'écran courant (écran Debug). L'alerte Accueil de hors-plage vient de `versionChecker`.
         graph.detectionState.last.value = null
@@ -371,11 +373,15 @@ class RehabAccessibilityService : AccessibilityService() {
     }
 
     /** Une ligne logcat par ouverture ou fin de la mémoire des messages : la raison seulement, aucun contenu d'écran. */
-    private fun logMemory(change: MessagesMemory.Change) {
+    private fun logMemory(change: MessagesMemory.Change, packageName: String?) {
         val text = when (change) {
             MessagesMemory.Change.OPENED -> "ouverte"
             MessagesMemory.Change.ENDED_BY_SCREEN -> "terminée : autre onglet, Reel, post ou profil"
-            MessagesMemory.Change.EXPIRED -> "terminée : 5 min sans messages"
+            MessagesMemory.Change.EXPIRED -> {
+                val timeout = packageName?.let { graph.catalog.forPackage(it)?.messagesMemory?.timeout }
+                "terminée : ${timeout?.toMinutes() ?: "?"} min sans messages"
+            }
+            MessagesMemory.Change.CLOCK_BACK -> "terminée : l'heure du téléphone a reculé"
             MessagesMemory.Change.CLEARED -> "effacée : app quittée, écran éteint ou service arrêté"
         }
         Log.i("Rehab", "Mémoire des messages $text")
