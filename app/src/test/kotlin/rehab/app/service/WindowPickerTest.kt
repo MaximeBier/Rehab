@@ -1,7 +1,9 @@
 package rehab.app.service
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WindowPickerTest {
@@ -28,4 +30,20 @@ class WindowPickerTest {
         assertNull(WindowPicker.pick(listOf(w(7, null, active = true)), tracked, emptyMap()))
 
     @Test fun `aucune fenetre`() = assertNull(WindowPicker.pick(emptyList(), tracked, emptyMap()))
+
+    @Test fun `ecran d accueil ou autre app au premier plan`() {
+        assertTrue(WindowPicker.otherAppInFront(listOf(w(1, "launcher", active = true), w(2, "ig")), tracked))
+        assertTrue(WindowPicker.otherAppInFront(listOf(w(1, "autre", focused = true)), tracked))
+    }
+
+    @Test fun `volet des notifications ou clavier, pas d autre app au premier plan`() {
+        assertFalse(WindowPicker.otherAppInFront(listOf(w(1, "systemui", app = false, active = true, focused = true)), tracked))
+        assertFalse(WindowPicker.otherAppInFront(emptyList(), tracked))
+    }
+
+    @Test fun `autre app illisible ou en arriere-plan, pas de preuve`() {
+        assertFalse(WindowPicker.otherAppInFront(listOf(w(1, null, active = true)), tracked))
+        assertFalse(WindowPicker.otherAppInFront(listOf(w(1, "autre")), tracked))
+        assertFalse(WindowPicker.otherAppInFront(listOf(w(1, "ig", active = true)), tracked))
+    }
 }

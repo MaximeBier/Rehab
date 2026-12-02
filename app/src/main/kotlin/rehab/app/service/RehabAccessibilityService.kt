@@ -256,7 +256,10 @@ class RehabAccessibilityService : AccessibilityService() {
             WindowCandidate(w.id, isApp, r?.packageName?.toString(), w.isActive, w.isFocused, rect.width().toLong() * rect.height())
         }
         windowPackages.keys.retainAll(candidates.map { it.windowId }.toSet())
-        val picked = WindowPicker.pick(candidates, graph.catalog.packageNames, windowPackages) ?: return@safely leaveTargets()
+        // Plus de fenêtre suivie : la mémoire des messages n'est effacée que si une autre app est au premier plan.
+        // Le volet des notifications ou une notification en haut de l'écran masquent Instagram sans le quitter.
+        val picked = WindowPicker.pick(candidates, graph.catalog.packageNames, windowPackages)
+            ?: return@safely leaveTargets(clearMemory = WindowPicker.otherAppInFront(candidates, graph.catalog.packageNames))
         windowPackages[picked.windowId] = picked.packageName
         val pkg = picked.packageName
         val root = roots[picked.windowId]
@@ -357,15 +360,16 @@ class RehabAccessibilityService : AccessibilityService() {
         startTicker()
     }
 
-    private fun leaveTargets() {
+    private fun leaveTargets(clearMemory: Boolean = true) {
         // overlay.hide() d'abord : c'est un simple post{} vers le thread principal (voir OverlayController),
         // alors que usageTracker.closeOpen() attaque Room. Si l'I/O lève, l'overlay doit déjà avoir été
         // retiré — l'ordre inverse laissait l'overlay affiché en cas d'échec Room.
         overlay.hide()
         testOverlayShown = false
         stopTicker()
-        // Plus aucune fenêtre suivie, écran éteint ou service arrêté : la mémoire des messages prend fin.
-        graph.messagesMemory.clear()?.let { logMemory(it, null) }
+        // Autre app au premier plan, écran éteint ou service arrêté : la mémoire des messages prend fin. Sinon (volet
+        // des notifications), elle reste, toujours bornée par son délai.
+        if (clearMemory) graph.messagesMemory.clear()?.let { logMemory(it, null) }
         // On quitte une app catalogue (ou l'écran s'éteint) : le dernier `LastDetection` publié ne décrit
         // plus l'écran courant (écran Debug). L'alerte Accueil de hors-plage vient de `versionChecker`.
         graph.detectionState.last.value = null

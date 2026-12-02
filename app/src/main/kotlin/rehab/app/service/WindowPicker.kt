@@ -31,4 +31,13 @@ object WindowPicker {
             ?: return null
         return PickedWindow(chosen.first.windowId, chosen.second)
     }
+
+    /**
+     * Une autre app que celles suivies est au premier plan (écran d'accueil, Rehab, toute autre app) : fenêtre
+     * d'application active ou focalisée, de paquet lisible et non suivi. Le volet des notifications, une notification
+     * en haut de l'écran ou le clavier ne sont pas des fenêtres d'application : sans cette preuve, la mémoire des
+     * messages est gardée (v0.8.0).
+     */
+    fun otherAppInFront(windows: List<WindowCandidate>, tracked: Set<String>): Boolean =
+        windows.any { it.isApplication && (it.active || it.focused) && it.packageName != null && it.packageName !in tracked }
 }
