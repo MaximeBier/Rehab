@@ -55,13 +55,21 @@ class MessagesMemoryCapturesTest {
         assertNull(see("v08_ig_dm_thread").change)
     }
 
-    /** Clavier sur la page des emojis et détails de la conversation (en-tête) : comptés seuls, messages avec la mémoire. */
+    /** Détails de la conversation (en-tête) : comptés seuls, messages avec la mémoire. */
     @Test fun `ecrans ouverts depuis une conversation restent des messages`() {
         see("v08_ig_dm_thread")
-        for (name in listOf("v08_ig_dm_emoji_keyboard", "v08_ig_dm_details")) {
-            val r = see(name)
-            assertDm(r, name)
-            assertNull(r.change, name)
+        val r = see("v08_ig_dm_details")
+        assertDm(r, "détails")
+        assertNull(r.change)
+    }
+
+    /** Page des emojis : la conversation réduite est reconnue seule, sans mémoire et sans limite de durée (la nuit comprise). */
+    @Test fun `la page des emojis est une conversation sans limite de duree`() {
+        assertDm(see("v08_ig_dm_emoji_keyboard"), "seule")
+        for (minutes in listOf(4L, 9L, 30L)) {
+            val r = see("v08_ig_dm_emoji_keyboard", t0.plus(Duration.ofMinutes(minutes)))
+            assertDm(r, "$minutes min")
+            assertNull(r.change, "$minutes min")
         }
     }
 
@@ -91,7 +99,7 @@ class MessagesMemoryCapturesTest {
             assertEquals(Change.ENDED_BY_SCREEN, r.change, name)
             assertFalse(memory.active, name)
             // Après la fin, un écran ouvert depuis la conversation compte de nouveau tant qu'on n'y est pas revenu.
-            assertCounted(see("v08_ig_dm_emoji_keyboard"), name)
+            assertCounted(see("v08_ig_dm_details"), name)
         }
     }
 
@@ -118,8 +126,8 @@ class MessagesMemoryCapturesTest {
 
     @Test fun `cinq minutes sans messages mettent fin a la memoire`() {
         see("v08_ig_dm_thread")
-        assertDm(see("v08_ig_dm_emoji_keyboard", t0.plus(Duration.ofMinutes(5)).minusMillis(1)), "4:59")
-        val r = see("v08_ig_dm_emoji_keyboard", t0.plus(Duration.ofMinutes(5)))
+        assertDm(see("v08_ig_dm_details", t0.plus(Duration.ofMinutes(5)).minusMillis(1)), "4:59")
+        val r = see("v08_ig_dm_details", t0.plus(Duration.ofMinutes(5)))
         assertCounted(r, "5:00")
         assertEquals(Change.EXPIRED, r.change)
     }
@@ -148,7 +156,7 @@ class MessagesMemoryCapturesTest {
         see("v08_ig_dm_thread")
         assertEquals(Change.CLEARED, memory.clear())
         assertNull(memory.clear())
-        assertCounted(see("v08_ig_dm_emoji_keyboard"), "après sortie")
+        assertCounted(see("v08_ig_dm_details"), "après sortie")
     }
 
     @Test fun `X au premier plan efface la memoire d Instagram, X reste sans memoire`() {
@@ -159,7 +167,7 @@ class MessagesMemoryCapturesTest {
         see("v07_x_dm_thread", pkg = TwitterRules.PACKAGE)
         assertFalse(memory.active)
         assertEquals(TwitterRules.APP, see("v07_x_home", pkg = TwitterRules.PACKAGE).detection.target)
-        assertCounted(see("v08_ig_dm_emoji_keyboard"), "Instagram après X")
+        assertCounted(see("v08_ig_dm_details"), "Instagram après X")
     }
 
     @Test fun `sans conversation vue, rien ne change`() {

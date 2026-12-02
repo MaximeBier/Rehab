@@ -17,7 +17,7 @@ class CapturesV08Test {
 
     private fun ig(name: String) = Fixtures.load("$name.json", InstagramRules.PACKAGE)
 
-    /** Liste, conversations (simple, avec partages, carte de profil en haut, groupe), photo, groupe de photos, vidéo privée. */
+    /** Liste, conversations (simple, avec partages, carte de profil en haut, groupe, réduite par le clavier sur la page des emojis), photo, groupe de photos, vidéo privée. */
     @Test fun `ecrans reconnus comme messages`() {
         for (name in MESSAGES) {
             val s = ig(name)
@@ -29,8 +29,7 @@ class CapturesV08Test {
     }
 
     /**
-     * Comptés écran par écran : la conversation réduite par le clavier sur la page des emojis et les détails de la
-     * conversation (la mémoire les couvre), puis le Reel, le post et le profil ouverts depuis une conversation.
+     * Comptés écran par écran : les détails de la conversation (la mémoire les couvre), puis le Reel, le post et le profil ouverts depuis une conversation.
      */
     @Test fun `ecrans comptes sans memoire`() {
         for (name in COUNTED) {
@@ -43,10 +42,10 @@ class CapturesV08Test {
     companion object {
         val MESSAGES = listOf(
             "v08_ig_dm_list", "v08_ig_dm_thread", "v08_ig_dm_thread_shared", "v08_ig_dm_thread_top_card",
-            "v08_ig_dm_thread_group", "v08_ig_dm_photo", "v08_ig_dm_photo_group", "v08_ig_dm_video",
+            "v08_ig_dm_thread_group", "v08_ig_dm_photo", "v08_ig_dm_photo_group", "v08_ig_dm_video", "v08_ig_dm_emoji_keyboard",
         )
         val COUNTED = listOf(
-            "v08_ig_dm_emoji_keyboard", "v08_ig_dm_details", "v08_ig_dm_reel", "v08_ig_dm_post", "v08_ig_dm_profile",
+            "v08_ig_dm_details", "v08_ig_dm_reel", "v08_ig_dm_post", "v08_ig_dm_profile",
         )
     }
 }

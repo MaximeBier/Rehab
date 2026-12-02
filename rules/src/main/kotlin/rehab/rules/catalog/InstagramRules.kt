@@ -43,6 +43,10 @@ object InstagramRules {
         Matcher.Selected(Matcher.ContentDesc(Regex("^(Envoyer un message|Messages|Direct)$"))),
         dmContainer("thread_view_root"),
         dmContainer("message_list"),
+        // Conversation réduite par le clavier (page des emojis, GIF, stickers) : `thread_view_root` ne couvre plus que
+        // 37 % de l'écran, mais contient toujours le champ de saisie de la conversation. Un aperçu n'en a pas.
+        // Relevé sur Instagram 457.0 (capture v08_ig_dm_emoji_keyboard).
+        Matcher.Within(Matcher.ViewId("thread_view_root"), Matcher.ViewId("row_thread_composer_edittext")),
     ))
 
     /**
