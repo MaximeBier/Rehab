@@ -47,16 +47,17 @@ object InstagramRules {
 
     /**
      * Fin de la mémoire des messages (v0.8.0), relevée sur Instagram 456.1 et 457.0 (captures v07 et v08) :
-     * - un autre onglet que Messages est actif dans la barre d'onglets ;
+     * - un autre onglet que Messages est actif dans la barre d'onglets (avec le repli de [homeTab] pour l'Accueil) ;
      * - le lecteur de Reels : un Reel ou un post ouvert depuis une conversation s'y affiche (`clips_viewer_container`
      *   qui couvre l'écran, ou ses boutons J'aime/commentaire `clips_ufi_component`). Les photos et vidéos privées
      *   s'ouvrent ailleurs (`media_viewer_*`) ;
      * - un profil : `profile_header_container` ou `profile_action_bar`, absents de la carte de profil qui ouvre une
      *   conversation et des détails de conversation.
-     * Une story ouverte depuis une conversation reste couverte par la mémoire (décision du 2026-12-01).
+     * Une story ouverte depuis une conversation reste couverte par la mémoire, comme une photo.
+     * Un signal de fin l'emporte sur [dmScreen] (voir [ScreenDetector]) : un Reel empilé sur une conversation compte.
      */
     private val leavesMessages = Matcher.AnyOf(
-        listOf("feed_tab", "clips_tab", "search_tab", "profile_tab").map(::tabActive) + listOf(
+        listOf(homeTab) + listOf("clips_tab", "search_tab", "profile_tab").map(::tabActive) + listOf(
             dmContainer("clips_viewer_container"),
             Matcher.ViewId("clips_ufi_component"),
             Matcher.ViewId("profile_header_container"),

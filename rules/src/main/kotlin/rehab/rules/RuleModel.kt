@@ -36,6 +36,7 @@ data class PackageRules(
 /**
  * Mémoire des messages d'une app : après un écran [dmScreenId], les écrans suivants sont des messages jusqu'à ce que
  * [exitMatcher] corresponde (autre onglet, Reel, post, profil) ou que [timeout] passe sans revoir [dmScreenId].
+ * [exitMatcher] l'emporte aussi sur les signaux de messages de la cible ([TargetRule.excludeMatchers]).
  */
 data class MessagesMemoryRules(
     val dmScreenId: String,

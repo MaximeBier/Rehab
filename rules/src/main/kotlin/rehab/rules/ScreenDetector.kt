@@ -11,7 +11,9 @@ class ScreenDetector(private val catalog: RuleCatalog) {
 
         for (rule in rules.targets.sortedByDescending { it.priority }) {
             if (!rule.screenMatchers.all { it.firstMatch(nodes) != null }) continue
-            if (rule.excludeMatchers.any { it.firstMatch(nodes) != null }) continue
+            // Un signal de fin de la mémoire des messages (Reel, post, profil, autre onglet) l'emporte sur l'exclusion
+            // des messages : un Reel empilé sur une conversation encore visible compte.
+            if (!leaves && rule.excludeMatchers.any { it.firstMatch(nodes) != null }) continue
             val triggered = rule.triggerMatchers.isEmpty() ||
                 rule.triggerMatchers.any { it.firstMatch(nodes) != null }
             return Detection(if (triggered) rule.id else null, rule.screenId, navBar, unknownScreen = false, homeTabSelected = homeTab, leavesMessages = leaves)

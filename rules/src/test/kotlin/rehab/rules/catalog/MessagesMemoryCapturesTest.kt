@@ -5,6 +5,7 @@ import rehab.rules.Fixtures
 import rehab.rules.MessagesMemory
 import rehab.rules.MessagesMemory.Change
 import rehab.rules.ScreenDetector
+import rehab.rules.Snapshot
 import rehab.rules.SnapshotBuilder
 import java.time.Duration
 import java.time.Instant
@@ -15,10 +16,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Mémoire des messages sur de vrais parcours (captures v07 et v08, anonymisées) : un numéro renvoie au critère
- * d'acceptation de la fiche.
- */
+/** Mémoire des messages sur de vrais parcours (captures v07 et v08, anonymisées). */
 class MessagesMemoryCapturesTest {
     private val catalog = DefaultCatalog.create()
     private val detector = ScreenDetector(catalog)
@@ -27,8 +25,21 @@ class MessagesMemoryCapturesTest {
 
     @BeforeTest fun setUp() { memory = MessagesMemory(catalog) }
 
-    private fun see(name: String, at: Instant = t0, pkg: String = InstagramRules.PACKAGE): MessagesMemory.Result =
-        memory.apply(pkg, detector.detect(Fixtures.load("$name.json", pkg)), at)
+    private fun load(name: String, pkg: String = InstagramRules.PACKAGE) = Fixtures.load("$name.json", pkg)
+
+    private fun see(snapshot: Snapshot, at: Instant = t0): MessagesMemory.Result =
+        memory.apply(snapshot.packageName, detector.detect(snapshot), at)
+
+    private fun see(name: String, at: Instant = t0, pkg: String = InstagramRules.PACKAGE) = see(load(name, pkg), at)
+
+    /**
+     * La même capture sans la conversation restée derrière la visionneuse (`thread_view_root`, `message_list`) : l'état
+     * où Instagram ne garde plus la conversation dans l'arbre, et où la photo ou la vidéo était comptée.
+     */
+    private fun withoutThread(name: String): Snapshot {
+        val s = load(name)
+        return s.copy(nodes = s.nodes.filterNot { n -> THREAD_IDS.any { n.id?.endsWith("/$it") == true } })
+    }
 
     private fun assertDm(r: MessagesMemory.Result, name: String) {
         assertNull(r.detection.target, name)
@@ -44,24 +55,34 @@ class MessagesMemoryCapturesTest {
         assertNull(see("v08_ig_dm_thread").change)
     }
 
-    /** Critères 1 à 3, et les détails de la conversation (en-tête) : couverts par la mémoire. */
+    /** Clavier sur la page des emojis et détails de la conversation (en-tête) : comptés seuls, messages avec la mémoire. */
     @Test fun `ecrans ouverts depuis une conversation restent des messages`() {
         see("v08_ig_dm_thread")
-        for (name in listOf("v08_ig_dm_emoji_keyboard", "v08_ig_dm_photo", "v08_ig_dm_photo_group", "v08_ig_dm_video", "v08_ig_dm_details")) {
+        for (name in listOf("v08_ig_dm_emoji_keyboard", "v08_ig_dm_details")) {
             val r = see(name)
             assertDm(r, name)
             assertNull(r.change, name)
         }
     }
 
-    @Test fun `un ecran illisible pendant la memoire est un message`() {
-        see("v08_ig_dm_thread")
-        val unreadable = detector.detect(SnapshotBuilder.unreadable(InstagramRules.PACKAGE, "457.0.0.55.73", 0))
-        assertEquals(InstagramRules.APP, unreadable.target)
-        assertDm(memory.apply(InstagramRules.PACKAGE, unreadable, t0), "illisible")
+    /** Photo, groupe de photos, vidéo privée, sans la conversation derrière : comptés seuls, messages avec la mémoire. */
+    @Test fun `photo et video privee sans la conversation derriere restent des messages`() {
+        for (name in listOf("v08_ig_dm_photo", "v08_ig_dm_photo_group", "v08_ig_dm_video")) {
+            val alone = withoutThread(name)
+            assertEquals(InstagramRules.APP, detector.detect(alone).target, "$name seul")
+            see("v08_ig_dm_thread")
+            assertDm(see(alone), name)
+        }
     }
 
-    /** Critères 4 et 5 : Reel, post et profil ouverts depuis une conversation comptent, et la mémoire prend fin. */
+    @Test fun `un ecran illisible pendant la memoire est un message`() {
+        see("v08_ig_dm_thread")
+        val unreadable = SnapshotBuilder.unreadable(InstagramRules.PACKAGE, "457.0.0.55.73", 0)
+        assertEquals(InstagramRules.APP, detector.detect(unreadable).target)
+        assertDm(see(unreadable), "illisible")
+    }
+
+    /** Reel, post et profil ouverts depuis une conversation comptent, et la mémoire prend fin. */
     @Test fun `reel post et profil mettent fin a la memoire`() {
         for (name in listOf("v08_ig_dm_reel", "v08_ig_dm_post", "v08_ig_dm_profile", "v07_ig_dm_reel", "v07_ig_dm_reel_swipe", "v07_ig_dm_profile")) {
             see("v08_ig_dm_thread")
@@ -74,7 +95,18 @@ class MessagesMemoryCapturesTest {
         }
     }
 
-    /** Critère 6 : depuis la liste, un autre onglet (Accueil, Reels, Explorer) met fin à la mémoire à la première analyse. */
+    /** Un Reel empilé sur une conversation encore visible dans l'arbre : le signal de fin l'emporte. */
+    @Test fun `un reel empile sur la conversation compte`() {
+        val thread = load("v08_ig_dm_thread")
+        val reel = load("v08_ig_dm_reel")
+        val stacked = reel.copy(nodes = reel.nodes + thread.nodes.filter { it.depth > 0 })
+        see(thread)
+        val r = see(stacked)
+        assertCounted(r, "empilé")
+        assertEquals(Change.ENDED_BY_SCREEN, r.change)
+    }
+
+    /** Depuis la liste, un autre onglet (Accueil, Reels, Explorer) met fin à la mémoire à la première analyse. */
     @Test fun `un autre onglet met fin a la memoire`() {
         for (name in listOf("v07_ig_home", "v07_ig_reel", "v07_ig_explore")) {
             see("v08_ig_dm_list")
@@ -84,7 +116,6 @@ class MessagesMemoryCapturesTest {
         }
     }
 
-    /** Critère 7 : 5 min sans écran de messages reconnu. */
     @Test fun `cinq minutes sans messages mettent fin a la memoire`() {
         see("v08_ig_dm_thread")
         assertDm(see("v08_ig_dm_emoji_keyboard", t0.plus(Duration.ofMinutes(5)).minusMillis(1)), "4:59")
@@ -107,10 +138,12 @@ class MessagesMemoryCapturesTest {
 
     @Test fun `une heure qui recule met fin a la memoire`() {
         see("v08_ig_dm_thread")
-        assertEquals(Change.EXPIRED, see("v08_ig_dm_details", t0.minusSeconds(1)).change)
+        val r = see("v08_ig_dm_details", t0.minusSeconds(1))
+        assertCounted(r, "heure reculée")
+        assertEquals(Change.CLOCK_BACK, r.change)
     }
 
-    /** Critère 8 : sortie d'Instagram (le service efface la mémoire), puis retour sur un écran ouvert depuis la conversation. */
+    /** Sortie d'Instagram (le service efface la mémoire), puis retour sur un écran ouvert depuis la conversation. */
     @Test fun `effacee a la sortie d Instagram`() {
         see("v08_ig_dm_thread")
         assertEquals(Change.CLEARED, memory.clear())
@@ -137,10 +170,14 @@ class MessagesMemoryCapturesTest {
         }
     }
 
-    /** Aucun écran de messages ne porte un signal de fin : sinon la mémoire s'arrêterait sur la conversation elle-même. */
+    /** Aucun écran de messages ne porte un signal de fin : il compterait, et la mémoire ne s'ouvrirait jamais. */
     @Test fun `les ecrans de messages ne portent aucun signal de fin`() {
         for (name in CapturesV08Test.MESSAGES + listOf("v08_ig_dm_emoji_keyboard", "v08_ig_dm_details", "v07_ig_dm_list", "v07_ig_dm_thread")) {
-            assertFalse(detector.detect(Fixtures.load("$name.json", InstagramRules.PACKAGE)).leavesMessages, name)
+            assertFalse(detector.detect(load(name)).leavesMessages, name)
         }
+    }
+
+    private companion object {
+        val THREAD_IDS = listOf("thread_view_root", "message_list")
     }
 }
