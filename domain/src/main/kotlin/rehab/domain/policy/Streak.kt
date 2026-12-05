@@ -1,5 +1,6 @@
 package rehab.domain.policy
 
+import rehab.domain.ports.DevOverrides
 import rehab.domain.ports.EventLog
 import rehab.domain.ports.StreakRecordRepo
 import java.time.Instant
@@ -9,14 +10,15 @@ import java.time.Instant
  * (≥ [current] après appel). « Record en cours » = la série actuelle dépasse strictement toutes les
  * séries passées et égale le record persisté ; une égalité avec une série passée n'est pas un record.
  */
-data class StreakSummary(val current: Int, val best: Int, val previousBest: Int) {
-    val inRecord: Boolean get() = current > 0 && current > previousBest && current >= best
+data class StreakSummary(val current: Int, val best: Int, val previousBest: Int, val forcedNotRecord: Boolean = false) {
+    val inRecord: Boolean get() = !forcedNotRecord && current > 0 && current > previousBest && current >= best
 }
 
 class Streak(
     private val schedule: Schedule,
     private val events: EventLog,
     private val record: StreakRecordRepo,
+    private val overrides: () -> DevOverrides = { DevOverrides.NONE },
 ) {
     fun current(now: Instant): Int {
         val relapseDays = events.relapses().map { schedule.dayOf(it.at) }.toSet()
@@ -49,7 +51,7 @@ class Streak(
         // Persiste la plus longue série connue (série passée ou en cours) : une série passée plus longue
         // que le record enregistré doit aussi devenir le nouveau record, même si `recordAndGetBest`
         // n'a jamais été appelé pendant qu'elle courait.
-        return StreakSummary(current = run, best = persistBest(maxOf(run, previousBest)), previousBest = previousBest)
+        return StreakSummary(current = run, best = persistBest(maxOf(run, previousBest)), previousBest = previousBest, forcedNotRecord = overrides().forceNotRecord)
     }
 
     fun recordAndGetBest(now: Instant): Int = persistBest(current(now))
@@ -64,6 +66,8 @@ class Streak(
     @Synchronized
     private fun persistBest(c: Int): Int {
         val b = record.bestDays()
+        // Session de test : l'heure peut être décalée, un faux record ne doit jamais être écrit. On affiche le maximum.
+        if (overrides().sessionOpen) return maxOf(b, c)
         if (c > b) {
             record.setBestDays(c)
             return c

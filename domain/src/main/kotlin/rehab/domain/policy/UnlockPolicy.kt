@@ -2,6 +2,7 @@ package rehab.domain.policy
 
 import rehab.domain.model.Event
 import rehab.domain.model.Settings
+import rehab.domain.ports.DevOverrides
 import rehab.domain.ports.EventLog
 import rehab.domain.ports.SettingsRepo
 import java.time.Instant
@@ -22,6 +23,7 @@ class UnlockPolicy(
     private val schedule: Schedule,
     private val events: EventLog,
     private val streak: Streak,
+    private val overrides: () -> DevOverrides = { DevOverrides.NONE },
 ) {
     fun activeUnlock(now: Instant): ActiveUnlock? {
         val s = settings.get()
@@ -45,11 +47,17 @@ class UnlockPolicy(
 
     fun preview(now: Instant): PressOutcome = outcome(now, settings.get())
 
+    /** Un relapse est refusé tant qu'une session de test est ouverte : la série réelle n'est jamais en jeu. */
+    class RelapseRefusedException : IllegalStateException("Relapse impossible pendant une session de test")
+
     fun commit(now: Instant): Event {
         val s = settings.get()
         val event = when (outcome(now, s)) {
             is PressOutcome.Joker -> Event.Joker(now, now.plus(s.jokerDuration))
-            is PressOutcome.Relapse -> Event.Relapse(now, now.plus(s.relapseDuration))
+            is PressOutcome.Relapse -> {
+                if (overrides().sessionOpen) throw RelapseRefusedException()
+                Event.Relapse(now, now.plus(s.relapseDuration))
+            }
         }
         events.append(event)
         return event
@@ -57,8 +65,9 @@ class UnlockPolicy(
 
     private fun outcome(now: Instant, s: Settings): PressOutcome {
         val used = jokersUsed(schedule.dayOf(now))
-        val isNight = schedule.activeNight(now) != null
-        return if (!isNight && used < s.jokersPerDay) PressOutcome.Joker(s.jokersPerDay - used - 1)
+        val o = overrides()
+        val isNight = schedule.activeNight(now) != null || o.forceNight
+        return if (!isNight && !o.forceJokersExhausted && used < s.jokersPerDay) PressOutcome.Joker(s.jokersPerDay - used - 1)
         else PressOutcome.Relapse(streak.current(now))
     }
 }

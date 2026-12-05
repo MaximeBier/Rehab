@@ -34,3 +34,26 @@ interface StreakRecordRepo {
     fun setBestDays(days: Int)
     fun installedAt(): Instant
 }
+
+/**
+ * Conditions de développement, pilotées par une session de test (mode développeur). Le domaine ne connaît
+ * ni la session ni adb : il lit seulement ces drapeaux, relus à chaque calcul.
+ *
+ * [sessionOpen] : une session de test est ouverte (aucun relapse, record jamais écrit).
+ * [suspended] : plus aucun blocage, l'emporte sur tout. Les autres drapeaux forcent une condition.
+ */
+data class DevOverrides(
+    val sessionOpen: Boolean = false,
+    val suspended: Boolean = false,
+    val forceNight: Boolean = false,
+    val forceQuota: Boolean = false,
+    val forceJokersExhausted: Boolean = false,
+    val forceNotRecord: Boolean = false,
+) {
+    companion object {
+        val NONE = DevOverrides()
+        /** Fin d'une nuit forcée, et d'un quota forcé, à partir de l'instant du calcul. */
+        val FORCED_NIGHT_LENGTH: java.time.Duration = java.time.Duration.ofHours(8)
+        val FORCED_QUOTA_LENGTH: java.time.Duration = java.time.Duration.ofMinutes(30)
+    }
+}
