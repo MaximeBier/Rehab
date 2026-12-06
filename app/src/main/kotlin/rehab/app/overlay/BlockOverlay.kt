@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlin.math.ceil
+import rehab.app.ui.DevText
 import rehab.app.ui.HomeText
 import rehab.app.ui.components.PrimaryButton
 import rehab.app.ui.components.RecordRing
@@ -76,6 +77,8 @@ fun BlockOverlay(
     // Titre statique : figé à l'apparition du blocage, pas de compte à rebours.
     val shownAt = remember(state.reason, state.unlockAtMillis) { nowMillis() }
     val relapse = state.outcome is PressOutcome.Relapse
+    // Session de test : aucun relapse possible, le bouton est inactif (un joker reste un joker de test).
+    val locked = relapse && state.testSession
     val completed by rememberUpdatedState(onHoldCompleted)
     val holdMillis by rememberUpdatedState(state.holdMillis)
     var pressing by remember { mutableStateOf(false) }
@@ -123,7 +126,7 @@ fun BlockOverlay(
     val actions: @Composable () -> Unit = {
         OverlayActions(
             state, relapse, p, done, holding, fx, pulsePhase, secondsLeft,
-            onPressChange = { if (!done) pressing = it }, onQuit = onQuit,
+            onPressChange = { if (!done && !locked) pressing = it }, onQuit = onQuit, locked = locked,
             // Toucher le lien pendant un appui l'annule sans effet (p revient à 0, completed() n'est jamais appelé), puis ouvre.
             // L'annulation part dès le contact du doigt (onMessagesPress), pas au relâcher : un relapse est irréversible.
             onOpenMessages = onOpenMessages?.let { open -> { if (!done) pressing = false; open() } },
@@ -213,7 +216,11 @@ private val streakLineStyle = TextStyle(fontFamily = Chivo, fontSize = 13.sp, co
 @Composable
 private fun OverlayHeader(state: OverlayState, shownAt: Long) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("REHAB · BLOCAGE", style = RehabText.caps12.copy(letterSpacing = 0.16.em))
+        if (state.testSession) {
+            Text(DevText.OVERLAY_HEADER.uppercase(), style = RehabText.caps12.copy(letterSpacing = 0.16.em, color = RehabColors.Warn))
+        } else {
+            Text("REHAB · BLOCAGE", style = RehabText.caps12.copy(letterSpacing = 0.16.em))
+        }
         Text(
             OverlayText.title(state, shownAt),
             style = TextStyle(fontFamily = Chivo, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.W500, color = RehabColors.Text),
@@ -268,6 +275,7 @@ private fun OverlayActions(
     pulsePhase: Float, secondsLeft: Int, onPressChange: (Boolean) -> Unit, onQuit: () -> Unit,
     onOpenMessages: (() -> Unit)?,
     onMessagesPress: () -> Unit,
+    locked: Boolean = false,
 ) {
     Column(Modifier.fillMaxWidth()) {
         Column(
@@ -288,6 +296,7 @@ private fun OverlayActions(
                     else -> 1f
                 },
                 onPressChange = onPressChange,
+                enabled = !locked,
             )
             // Boîte de hauteur fixe : rien ne bouge quand le texte change. Mesurée (pas
             // calculée à la main en sp) : à 130 % de police système, une formule sp * dp naïve restait
@@ -295,7 +304,11 @@ private fun OverlayActions(
             // une histoire d'arrondi) — `rememberTextMeasurer` mesure exactement ce que `Text` va rendre,
             // donc les deux ne peuvent pas diverger.
             val k = if (relapse) RelapseFx.captionScale(fx) else 1f
-            val color = if (relapse) RehabColors.Danger else RehabColors.Text
+            val color = when {
+                locked -> RehabColors.Muted
+                relapse -> RehabColors.Danger
+                else -> RehabColors.Text
+            }
             val style = TextStyle(
                 fontFamily = Chivo, fontSize = 13.sp, lineHeight = 19.sp, color = color, textAlign = TextAlign.Center,
                 fontWeight = if (relapse && fx > 0.5f) FontWeight.W700 else FontWeight.W400,
@@ -316,6 +329,7 @@ private fun OverlayActions(
                 contentAlignment = Alignment.Center,
             ) {
                 when {
+                    locked -> Text(DevText.RELAPSE_IMPOSSIBLE, style = style)
                     done -> Text(OverlayText.doneCaption(state), style = style)
                     holding -> Text(OverlayText.holdingCaption(state, secondsLeft), style = style)
                     else -> {

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import rehab.app.ui.DevText
 import rehab.app.ui.theme.Chivo
 import rehab.app.ui.theme.ChivoMono
 import rehab.app.ui.theme.RehabColors
@@ -47,17 +48,20 @@ fun HoldButton(
     done: Boolean,
     doneValue: String,
     scale: Float,
+    /** Faux : bouton éteint, sans geste (relapse pendant une session de test, planche EnCours-Overlay-Relapse). */
+    enabled: Boolean = true,
     onPressChange: (Boolean) -> Unit,
 ) {
     val relapse = kind == HoldKind.Relapse
     val onPress by rememberUpdatedState(onPressChange)
     val disc = when {
+        !enabled -> RehabColors.Panel
         done && relapse -> RehabColors.Danger
         done -> RehabColors.Accent
         relapse -> RehabColors.DangerDeep
         else -> RehabColors.Bg
     }
-    val track = if (relapse) RehabColors.DangerTrack else RehabColors.Line
+    val track = if (relapse && enabled) RehabColors.DangerTrack else RehabColors.Line
     val gauge = if (relapse) RehabColors.Danger else RehabColors.Accent
     Box(
         Modifier
@@ -65,15 +69,21 @@ fun HoldButton(
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(CircleShape)
             .background(disc)
-            .pointerInput(done) {
-                if (done) return@pointerInput
+            .pointerInput(done, enabled) {
+                if (done || !enabled) return@pointerInput
                 detectTapGestures(onPress = {
                     onPress(true)
                     tryAwaitRelease()
                     onPress(false)
                 })
             }
-            .semantics { contentDescription = if (relapse) "Maintenir pour un relapse" else "Maintenir pour un joker" },
+            .semantics {
+                contentDescription = when {
+                    !enabled -> DevText.RELAPSE_IMPOSSIBLE
+                    relapse -> "Maintenir pour un relapse"
+                    else -> "Maintenir pour un joker"
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.matchParentSize()) {
@@ -99,7 +109,11 @@ fun HoldButton(
                 }
                 else -> Text(
                     if (relapse) "RELAPSE" else "JOKER",
-                    style = TextStyle(fontFamily = Chivo, fontSize = 12.sp, letterSpacing = 0.08.em, color = if (relapse) RehabColors.DangerText else RehabColors.Text),
+                    style = TextStyle(fontFamily = Chivo, fontSize = 12.sp, letterSpacing = 0.08.em, color = when {
+                        !enabled -> RehabColors.Muted
+                        relapse -> RehabColors.DangerText
+                        else -> RehabColors.Text
+                    }),
                 )
             }
         }

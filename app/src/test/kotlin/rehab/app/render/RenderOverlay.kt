@@ -132,6 +132,19 @@ class RenderOverlay {
         }
     }
 
+    // Mode développeur — planche EnCours-Overlay-Relapse : en-tête ambre, bouton relapse inactif.
+    @Test fun `overlay session de test relapse`() = overlay(
+        "encours-overlay-relapse",
+        state(BlockReason.Quota, at(20, 22, 18), OverlayText.jokersExhausted(2), PressOutcome.Relapse(24)).copy(testSession = true),
+        at(20, 22, 0),
+    )
+    @Test fun `overlay session de test joker`() = overlay("encours-overlay-joker", quotaState().copy(testSession = true), at(20, 22, 0))
+    @Test fun `overlay session de test relapse 130`() = overlay(
+        "encours-overlay-relapse-130",
+        state(BlockReason.Quota, at(20, 22, 18), OverlayText.jokersExhausted(2), PressOutcome.Relapse(24)).copy(testSession = true),
+        at(20, 22, 0), fontScale = 1.3f,
+    )
+
     @Test fun `overlay hors record`() = overlay(
         "overlay-hors-record",
         state(BlockReason.Night, at(21, 7, 30), OverlayText.nightDetail(DayOfWeek.SUNDAY, night), PressOutcome.Relapse(12), StreakSummary(12, 23, 23)),

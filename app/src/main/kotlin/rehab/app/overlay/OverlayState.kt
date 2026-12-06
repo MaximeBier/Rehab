@@ -30,6 +30,8 @@ data class OverlayState(
     val zone: ZoneId,
     /** App dont le lien « Ouvrir mes messages » ouvre la liste des conversations (v0.7.1) ; `null` : pas de lien. */
     val messagesPackage: String? = null,
+    /** Session de test ouverte (mode développeur) : en-tête ambre, et bouton inactif en mode relapse. */
+    val testSession: Boolean = false,
 )
 
 /** Texte d'annonce au repos : [emphasis] est mis en gras (et en bronze pour un joker). */

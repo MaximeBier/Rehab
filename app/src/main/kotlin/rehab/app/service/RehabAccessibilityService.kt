@@ -297,6 +297,7 @@ class RehabAccessibilityService : AccessibilityService() {
             navBarTop = navBarTop,
             zone = graph.clock.zone(),
             messagesPackage = packageName.takeIf { messages.isAvailable(it, graph.catalog.forPackage(it)?.messagesUri, appVersion) },
+            testSession = graph.session.isActive(),
         )
     }
 
