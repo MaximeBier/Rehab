@@ -22,6 +22,8 @@ import rehab.domain.model.BlockReason
 import rehab.domain.model.Decision
 import rehab.domain.model.Event
 import rehab.domain.policy.PressOutcome
+import rehab.domain.policy.UnlockPolicy
+import rehab.app.dev.DevCommands
 import rehab.rules.Detection
 import rehab.rules.MessagesMemory
 import rehab.rules.catalog.InstagramRules
@@ -96,6 +98,11 @@ class RehabAccessibilityService : AccessibilityService() {
     private val truncatedLogged = mutableSetOf<String>()
     /** Vrai tant que l'overlay affiché est celui de [showTestOverlay]. Accédé uniquement depuis "rehab-engine". */
     private var testOverlayShown = false
+    /**
+     * Vrai tant qu'un écran de blocage de la commande overlay (mode développeur) est affiché : il reste jusqu'à
+     * « Quitter » ou un appui complet, et l'analyse est suspendue pendant ce temps. Fil "rehab-engine".
+     */
+    private var devOverlayShown = false
     /** Paquet vu par `windowId`, pour une fenêtre dont la racine devient illisible (WindowPicker). Thread "rehab-engine". */
     private val windowPackages = mutableMapOf<Int, String>()
 
@@ -115,7 +122,10 @@ class RehabAccessibilityService : AccessibilityService() {
             object : OverlayController.Callbacks {
                 // Accueil du téléphone, pas BACK : BACK peut ramener sur une cible et refaire apparaître
                 // l'overlay aussitôt.
-                override fun onQuit() { performGlobalAction(GLOBAL_ACTION_HOME) }
+                override fun onQuit() {
+                    engine.post { if (devOverlayShown) { devOverlayShown = false; overlay.hide() } }
+                    performGlobalAction(GLOBAL_ACTION_HOME)
+                }
                 // Le commit (Room) est protégé par `safely` — une exception
                 // ici ne doit pas tuer le thread moteur ; `process()` a déjà son propre `safely`.
                 // v0.7.1 : ouvre la liste des conversations ; ni hide(), ni journal, ni usage — l'overlay se retire
@@ -126,7 +136,11 @@ class RehabAccessibilityService : AccessibilityService() {
                 override fun onHoldCompleted() {
                     engine.post {
                         if (testOverlayShown) return@post hideTestOverlay()
-                        safely { graph.unlock.commit(graph.clock.now()) }
+                        // Pendant une session de test, un relapse est refusé par le domaine : rien n'est écrit.
+                        safely {
+                            try { graph.unlock.commit(graph.clock.now()) } catch (_: UnlockPolicy.RelapseRefusedException) {}
+                        }
+                        if (devOverlayShown) { devOverlayShown = false; overlay.hide() }
                         process()
                     }
                 }
@@ -209,6 +223,34 @@ class RehabAccessibilityService : AccessibilityService() {
     }
 
     /**
+     * Mode développeur : affiche l'écran de blocage dans une [variant] (night, quota, jokers, notrecord) par-dessus
+     * l'écran courant, jusqu'à « Quitter ». Rien n'est inscrit au Journal : ce blocage n'a pas eu lieu.
+     */
+    fun showDevOverlay(variant: String) = engine.post {
+        safely {
+            val now = graph.clock.now()
+            val pkg = InstagramRules.PACKAGE
+            val settings = graph.settingsRepo.get()
+            var state = overlayState(DevCommands.variantDecision(variant, now), now, null, pkg, graph.versionChecker.versionOf(pkg))
+            state = when (variant) {
+                "night" -> {
+                    val row = now.atZone(graph.clock.zone()).dayOfWeek
+                    state.copy(
+                        outcome = PressOutcome.Relapse(state.streak.current),
+                        detail = settings.nights[row]?.let { OverlayText.nightDetail(row, it) } ?: state.detail,
+                    )
+                }
+                "jokers" -> state.copy(outcome = PressOutcome.Relapse(state.streak.current), detail = OverlayText.jokersExhausted(settings.jokersPerDay))
+                "notrecord" -> state.copy(streak = state.streak.copy(forcedNotRecord = true))
+                else -> state
+            }
+            testOverlayShown = false
+            devOverlayShown = true
+            overlay.show(state)
+        }
+    }
+
+    /**
      * Exécute [block] sur le fil "rehab-engine" et attend sa fin (2 s au plus). Pour le mode développeur, appelé
      * depuis un autre fil : `usageTracker` ne doit être touché que depuis ce fil. Faux si le délai est dépassé.
      */
@@ -261,6 +303,7 @@ class RehabAccessibilityService : AccessibilityService() {
     // ---- moteur (thread rehab-engine) ----
 
     private fun process() = safely {
+        if (devOverlayShown) return@safely
         val now = graph.clock.now()
         val infos = runCatching { windows }.getOrDefault(emptyList())
         val roots = HashMap<Int, AccessibilityNodeInfo?>()
@@ -387,6 +430,7 @@ class RehabAccessibilityService : AccessibilityService() {
         // retiré — l'ordre inverse laissait l'overlay affiché en cas d'échec Room.
         overlay.hide()
         testOverlayShown = false
+        devOverlayShown = false
         stopTicker()
         // Autre app au premier plan, écran éteint ou service arrêté : la mémoire des messages prend fin. Sinon (volet
         // des notifications), elle reste, toujours bornée par son délai.

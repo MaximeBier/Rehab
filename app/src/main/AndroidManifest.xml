@@ -37,6 +37,13 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Mode développeur : commandes appelables seulement depuis adb (DUMP : shell et système), uid vérifié dans call(). -->
+        <provider
+            android:name=".dev.DevProvider"
+            android:authorities="rehab.app.dev"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+
         <service
             android:name=".service.RehabAccessibilityService"
             android:exported="false"

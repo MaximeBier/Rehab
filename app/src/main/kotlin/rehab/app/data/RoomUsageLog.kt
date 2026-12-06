@@ -19,6 +19,10 @@ class RoomUsageLog(private val dao: UsageIntervalDao, private val marker: TestMa
         dao.updateInterval(interval.id, interval.target.value, interval.start.toEpochMilli(), interval.end.toEpochMilli(), interval.open)
     override fun delete(id: Long) = dao.delete(id)
     override fun purgeBefore(instant: Instant) = dao.purgeBefore(instant.toEpochMilli())
+    /** Intervalle déjà fermé (usage fictif du mode développeur), marqué comme toute ligne écrite pendant une session. */
+    fun insertClosed(target: TargetId, start: Instant, end: Instant): Long =
+        dao.insert(UsageIntervalEntity(targetId = target.value, startUtc = start.toEpochMilli(), endUtc = end.toEpochMilli(), open = false, test = marker.isTest()))
+
     fun latest(limit: Int) = dao.latest(limit).map { it.toDomain() }
 
     /** Identifiants des intervalles écrits pendant une session de test (Journal). */
