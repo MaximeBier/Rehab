@@ -69,4 +69,28 @@ class RenderJournal {
         val days = JournalText.days(rows, dayOf, today = LocalDate.of(2026, 9, 20))
         Box(Modifier.size(390.dp, 844.dp)) { JournalContent(days) }
     }
+
+    // Mode développeur — planche EnCours-Journal : lignes de la session précédées de « Test · », en ambre.
+    @Test fun `journal session de test`() = compose.renderPng("encours-journal") {
+        val testJoker = Event.Joker(at(20, 22, 31), at(20, 22, 36))
+        val events = listOf(
+            testJoker,
+            Event.Block(at(20, 22, 0), BlockReason.Quota, at(20, 22, 18)),
+            Event.Joker(at(20, 20, 10), at(20, 20, 15)),
+            Event.ServiceOff(at(19, 23, 58)),
+            Event.ServiceOn(at(20, 0, 5)),
+            Event.RulesOutOfRange(at(19, 19, 40), "com.instagram.android", "412.0.0.35.104"),
+        )
+        val usage = listOf(
+            UsageInterval(1, TargetId("InstagramApp"), at(20, 22, 24), at(20, 22, 25, 10), open = false),
+            UsageInterval(2, TargetId("TwitterApp"), at(20, 18, 2), at(20, 18, 4, 5), open = false),
+            UsageInterval(3, TargetId("InstagramApp"), at(19, 12, 11), at(19, 12, 12, 48), open = false),
+        )
+        val rows = JournalText.rows(
+            events, usage, jokersPerDay = 2, dayOf = dayOf, now = at(20, 23, 0), zone = zone,
+            isTestEvent = { it == testJoker }, isTestUsage = { it.id == 1L },
+        )
+        val days = JournalText.days(rows, dayOf, today = LocalDate.of(2026, 9, 20))
+        Box(Modifier.size(390.dp, 844.dp)) { JournalContent(days) }
+    }
 }

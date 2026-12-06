@@ -70,4 +70,11 @@ class JournalTextTest {
     @Test fun olderDayHeader() {
         assertEquals("ven. 18 sept.", JournalText.dayHeader(LocalDate.of(2026, 9, 18), LocalDate.of(2026, 9, 20)))
     }
+
+    @Test fun testRowsAreMarked() {
+        val block = Event.Block(at(20, 22, 0), BlockReason.Quota, at(20, 22, 18))
+        val usage = UsageInterval(4, TargetId("InstagramApp"), at(20, 21, 0), at(20, 21, 1), open = false)
+        val rows = JournalText.rows(listOf(block, Event.ServiceOn(at(20, 9, 0))), listOf(usage), 2, dayOf, now, zone, isTestEvent = { it == block }, isTestUsage = { true })
+        assertEquals(listOf(true, true, true, false), rows.map { it.test })   // fin et début du blocage, usage, service
+    }
 }

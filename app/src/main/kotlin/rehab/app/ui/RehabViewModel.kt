@@ -138,9 +138,13 @@ class RehabViewModel(private val graph: AppGraph) : ViewModel() {
     suspend fun loadJournal(): List<JournalDay> = withContext(Dispatchers.IO) {
         val now = graph.clock.now()
         val from = now.minus(Duration.ofDays(30))
+        val testEvents = graph.eventLog.testKeys()
+        val testUsage = graph.usageLog.testIds()
         val rows = JournalText.rows(
             graph.eventLog.since(from), graph.usageLog.intervalsSince(from),
             graph.settingsRepo.get().jokersPerDay, graph.schedule::dayOf, now, graph.clock.zone(),
+            isTestEvent = { graph.eventLog.keyOf(it) in testEvents },
+            isTestUsage = { it.id in testUsage },
         )
         JournalText.days(rows, graph.schedule::dayOf, graph.schedule.dayOf(now))
     }

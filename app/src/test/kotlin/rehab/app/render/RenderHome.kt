@@ -13,6 +13,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import rehab.app.ui.AlertAction
+import rehab.app.ui.HomeAlert
 import rehab.app.ui.HomeScreen
 import rehab.app.ui.HomeText
 import rehab.app.ui.HomeUiState
@@ -110,6 +111,29 @@ class RenderHome {
             ),
             night = HomeText.night(night, now, zone),
             serviceConnected = false,
+        )
+        Box(Modifier.size(390.dp, 844.dp)) { HomeScreen(state) { _: AlertAction -> } }
+    }
+
+    // Mode développeur — planche EnCours-Main : bandeau de la session en tête, action « Fermer ».
+    @Test fun `home session de test`() = compose.renderPng("encours-main") {
+        val now = at(12, 0)
+        val night = Schedule.NightPeriod(now.atZone(zone).toLocalDate(), at(23, 0), at(23, 0).plus(Duration.ofMinutes(510)))
+        val session = rehab.app.dev.DevSession.State("Verso", 0, suspended = true)
+        val state = HomeUiState(
+            loaded = true,
+            pill = HomeText.pill(true, Decision.Allow, null, zone),
+            alerts = listOf(HomeAlert(rehab.app.ui.DevText.banner(session), AlertAction.CloseTestSession)),
+            streak = StreakSummary(24, 24, 23),
+            statusLine = HomeText.statusLine(Decision.Allow, null, now, zone),
+            jokersLeft = 2,
+            jokersPerDay = 2,
+            gauges = listOf(
+                HomeText.gauge(SlidingQuota.WindowUsage(w30, Duration.ofMinutes(3))),
+                HomeText.gauge(SlidingQuota.WindowUsage(w6h, Duration.ofMinutes(12))),
+            ),
+            night = HomeText.night(night, now, zone),
+            serviceConnected = true,
         )
         Box(Modifier.size(390.dp, 844.dp)) { HomeScreen(state) { _: AlertAction -> } }
     }

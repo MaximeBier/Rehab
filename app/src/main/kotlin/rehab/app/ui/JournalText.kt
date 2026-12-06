@@ -21,6 +21,8 @@ data class JournalRow(
     val type: String,
     val detail: String,
     val tone: JournalTone,
+    /** Ligne écrite pendant une session de test (mode développeur) : son type est précédé de « Test · », en ambre. */
+    val test: Boolean = false,
 )
 
 data class JournalDay(val header: String, val rows: List<JournalRow>)
@@ -42,6 +44,8 @@ object JournalText {
         dayOf: (Instant) -> LocalDate,
         now: Instant,
         zone: ZoneId,
+        isTestEvent: (Event) -> Boolean = { false },
+        isTestUsage: (UsageInterval) -> Boolean = { false },
     ): List<JournalRow> {
         // Rang 1-based de chaque joker parmi les jokers de sa journée Rehab, trié par heure croissante
         // (le plus ancien du jour = rang 1) : sert à afficher le nombre de jokers restants ce jour-là.
@@ -53,6 +57,7 @@ object JournalText {
         val out = mutableListOf<JournalRow>()
 
         events.forEach { e ->
+            val first = out.size
             when (e) {
                 is Event.Joker -> {
                     val rang = jokerRank.getValue(e)
@@ -94,6 +99,7 @@ object JournalText {
                 }
                 is Event.Error -> out += JournalRow(e.at.toEpochMilli(), time(e.at, zone), "Erreur · ${e.message.take(80)}", "Erreur", "—", JournalTone.Warn)
             }
+            if (isTestEvent(e)) for (i in first until out.size) out[i] = out[i].copy(test = true)
         }
 
         usage.forEach { u ->
@@ -104,7 +110,7 @@ object JournalText {
                     if (d.seconds < 60) "${d.seconds} s" else "%d min %02d s".format(d.toMinutes(), d.seconds % 60)
                 }
             }
-            out += JournalRow(u.start.toEpochMilli(), time(u.start, zone), AppDisplayNames.target(u.target.value), "Usage", detail, JournalTone.Neutral)
+            out += JournalRow(u.start.toEpochMilli(), time(u.start, zone), AppDisplayNames.target(u.target.value), "Usage", detail, JournalTone.Neutral, test = isTestUsage(u))
         }
 
         return out.sortedByDescending { it.atMillis }

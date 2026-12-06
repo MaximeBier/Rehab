@@ -1,5 +1,8 @@
 package rehab.app.ui
 
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -100,7 +103,13 @@ private fun JournalRowView(row: JournalRow) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(row.tone.dotColor()))
                 Text(row.label, style = RehabText.body14.copy(color = row.tone.labelColor()))
             }
-            Text(row.type, style = RehabText.small11)
+            Text(
+                buildAnnotatedString {
+                    if (row.test) withStyle(SpanStyle(color = RehabColors.Warn)) { append(DevText.JOURNAL_PREFIX) }
+                    append(row.type)
+                },
+                style = RehabText.small11,
+            )
         }
         Text(row.detail, style = RehabText.mono13.copy(color = RehabColors.Muted), modifier = Modifier.padding(start = 12.dp))
     }
