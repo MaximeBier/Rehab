@@ -88,9 +88,8 @@ class AppGraph(context: Context) {
             override fun onboardingDone() = uiPrefs.getBoolean(ONBOARDING_DONE, false)
             override fun restoreOnboarding(done: Boolean) { check(uiPrefs.edit().putBoolean(ONBOARDING_DONE, done).commit()) }
             // `usageTracker` est confiné au fil "rehab-engine" : on y passe quand le service tourne.
-            override fun closeOpenUsage() {
-                RehabAccessibilityService.instance?.runOnEngine { usageTracker.recover() } ?: usageTracker.recover()
-            }
+            override fun closeOpenUsage(): Boolean =
+                RehabAccessibilityService.instance?.runOnEngine { usageTracker.recover() } ?: run { usageTracker.recover(); true }
             override fun logError(message: String) = eventLog.appendUnmarked(Event.Error(clock.now(), message))
         }
     }

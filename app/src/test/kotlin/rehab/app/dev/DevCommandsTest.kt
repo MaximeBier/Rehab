@@ -75,7 +75,8 @@ class DevCommandsTest {
         assertTrue(run("open", "project" to "Verso").ok)
         assertEquals("Refusé : Session déjà ouverte par Verso", run("open", "project" to "Rehab").text)
         assertTrue(run("force", "condition" to "night").ok)
-        assertTrue(graph.policy.evaluate(graph.clock.now()) is Decision.Block)
+        val forced = graph.policy.evaluate(graph.clock.now()) as Decision.Block
+        assertEquals(forced.unlockAt, (graph.policy.evaluate(graph.clock.now().plusSeconds(60)) as Decision.Block).unlockAt)
         assertTrue(run("suspend").ok)
         assertEquals(Decision.Allow, graph.policy.evaluate(graph.clock.now()))
         assertTrue(run("state").text.contains("ouverte · Verso"))

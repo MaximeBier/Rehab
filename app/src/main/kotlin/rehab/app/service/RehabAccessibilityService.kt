@@ -23,6 +23,7 @@ import rehab.domain.model.Decision
 import rehab.domain.model.Event
 import rehab.domain.policy.PressOutcome
 import rehab.domain.policy.UnlockPolicy
+import rehab.domain.policy.ActiveUnlock
 import rehab.app.dev.DevCommands
 import rehab.rules.Detection
 import rehab.rules.MessagesMemory
@@ -103,6 +104,15 @@ class RehabAccessibilityService : AccessibilityService() {
      * « Quitter » ou un appui complet, et l'analyse est suspendue pendant ce temps. Fil "rehab-engine".
      */
     private var devOverlayShown = false
+    /** État de l'écran de blocage affiché en dernier : l'appui long est validé contre lui. Fil "rehab-engine". */
+    private var shownState: OverlayState? = null
+    /** Fin de session : l'écran de la commande overlay disparaît, et l'écran courant est réanalysé. */
+    private val sessionListener: () -> Unit = {
+        engine.post {
+            if (devOverlayShown && !graph.session.isActive()) { devOverlayShown = false; overlay.hide() }
+            process()
+        }
+    }
     /** Paquet vu par `windowId`, pour une fenêtre dont la racine devient illisible (WindowPicker). Thread "rehab-engine". */
     private val windowPackages = mutableMapOf<Int, String>()
 
@@ -136,9 +146,18 @@ class RehabAccessibilityService : AccessibilityService() {
                 override fun onHoldCompleted() {
                     engine.post {
                         if (testOverlayShown) return@post hideTestOverlay()
-                        // Pendant une session de test, un relapse est refusé par le domaine : rien n'est écrit.
-                        safely {
-                            try { graph.unlock.commit(graph.clock.now()) } catch (_: UnlockPolicy.RelapseRefusedException) {}
+                        // L'appui vaut ce qui était affiché : un joker ne devient jamais un relapse (fin de session, lever),
+                        // et un écran affiché pendant une session ne valide rien une fois la session fermée. Pendant une
+                        // session, le domaine refuse aussi tout relapse. Dans ces cas, rien n'est écrit.
+                        val shown = shownState
+                        val stale = shown == null || (shown.testSession && !graph.session.isActive())
+                        if (!stale) safely {
+                            val expected = if (shown!!.outcome is PressOutcome.Joker) ActiveUnlock.Kind.Joker else ActiveUnlock.Kind.Relapse
+                            try {
+                                graph.unlock.commit(graph.clock.now(), expected)
+                            } catch (_: UnlockPolicy.RelapseRefusedException) {
+                            } catch (_: UnlockPolicy.OutcomeChangedException) {
+                            }
                         }
                         if (devOverlayShown) { devOverlayShown = false; overlay.hide() }
                         process()
@@ -158,6 +177,8 @@ class RehabAccessibilityService : AccessibilityService() {
         runCatching { unregisterReceiver(screenOff) }
         registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
         graph.serviceState.connected.value = true
+        graph.session.removeListener(sessionListener)
+        graph.session.addListener(sessionListener)
         engine.post {
             safely {
                 graph.eventLog.append(Event.ServiceOn(graph.clock.now()))
@@ -189,6 +210,7 @@ class RehabAccessibilityService : AccessibilityService() {
             return super.onUnbind(intent)
         }
         graph.serviceState.connected.value = false
+        graph.session.removeListener(sessionListener)
         runCatching { unregisterReceiver(screenOff) }
         engine.removeCallbacks(purgeRunnable)
         engine.post {
@@ -216,7 +238,7 @@ class RehabAccessibilityService : AccessibilityService() {
             val now = graph.clock.now()
             // Pas de journalisation : ce blocage factice n'a pas eu lieu (pas d'Event.Block).
             val pkg = InstagramRules.PACKAGE
-            overlay.show(overlayState(Decision.Block(BlockReason.Quota, now.plusSeconds(90)), now, null, pkg, graph.versionChecker.versionOf(pkg)))
+            showOverlay(overlayState(Decision.Block(BlockReason.Quota, now.plusSeconds(90)), now, null, pkg, graph.versionChecker.versionOf(pkg)))
             testOverlayShown = true
             engine.postDelayed(::hideTestOverlay, 5000)
         }
@@ -246,7 +268,7 @@ class RehabAccessibilityService : AccessibilityService() {
             }
             testOverlayShown = false
             devOverlayShown = true
-            overlay.show(state)
+            showOverlay(state)
         }
     }
 
@@ -299,6 +321,12 @@ class RehabAccessibilityService : AccessibilityService() {
             messagesPackage = packageName.takeIf { messages.isAvailable(it, graph.catalog.forPackage(it)?.messagesUri, appVersion) },
             testSession = graph.session.isActive(),
         )
+    }
+
+    /** Affiche l'écran de blocage et retient son état. Fil "rehab-engine". */
+    private fun showOverlay(state: OverlayState) {
+        shownState = state
+        overlay.show(state)
     }
 
     // ---- moteur (thread rehab-engine) ----
@@ -412,7 +440,7 @@ class RehabAccessibilityService : AccessibilityService() {
                 // blockJournal.logOnce ne doit jamais sauter l'affichage du tick (ni startTicker() au premier
                 // tick), sous peine de fenêtre sans blocage. lastKey n'est posé qu'après un append réussi
                 // (voir BlockJournal) : un échec est donc retenté au tick suivant.
-                overlay.show(overlayState(decision, now, detection.navBarBounds?.top, packageName, appVersion))
+                showOverlay(overlayState(decision, now, detection.navBarBounds?.top, packageName, appVersion))
                 testOverlayShown = false
                 // Même règle pour la clôture de l'intervalle d'usage (Room) : placée avant show(), une erreur sautait
                 // l'affichage du tick.

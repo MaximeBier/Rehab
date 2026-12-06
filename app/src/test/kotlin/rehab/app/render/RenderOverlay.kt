@@ -132,7 +132,7 @@ class RenderOverlay {
         }
     }
 
-    // Mode développeur — planche EnCours-Overlay-Relapse : en-tête ambre, bouton relapse inactif.
+    // Mode développeur, session de test : en-tête ambre, bouton relapse inactif.
     @Test fun `overlay session de test relapse`() = overlay(
         "encours-overlay-relapse",
         state(BlockReason.Quota, at(20, 22, 18), OverlayText.jokersExhausted(2), PressOutcome.Relapse(24)).copy(testSession = true),

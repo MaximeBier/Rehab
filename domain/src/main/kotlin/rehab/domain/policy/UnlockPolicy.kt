@@ -50,9 +50,19 @@ class UnlockPolicy(
     /** Un relapse est refusé tant qu'une session de test est ouverte : la série réelle n'est jamais en jeu. */
     class RelapseRefusedException : IllegalStateException("Relapse impossible pendant une session de test")
 
-    fun commit(now: Instant): Event {
+    /**
+     * Le résultat de l'appui a changé entre l'affichage et la fin de l'appui (fin d'une session de test, lever, joker
+     * pris ailleurs) : rien n'est écrit. Un appui affiché comme joker ne devient jamais un relapse.
+     */
+    class OutcomeChangedException : IllegalStateException("Le résultat de l'appui a changé depuis son affichage")
+
+    /** [expected] : le résultat affiché à l'écran pendant l'appui ; `null` : aucun contrôle. */
+    fun commit(now: Instant, expected: ActiveUnlock.Kind? = null): Event {
         val s = settings.get()
-        val event = when (outcome(now, s)) {
+        val outcome = outcome(now, s)
+        val kind = if (outcome is PressOutcome.Joker) ActiveUnlock.Kind.Joker else ActiveUnlock.Kind.Relapse
+        if (expected != null && expected != kind) throw OutcomeChangedException()
+        val event = when (outcome) {
             is PressOutcome.Joker -> Event.Joker(now, now.plus(s.jokerDuration))
             is PressOutcome.Relapse -> {
                 if (overrides().sessionOpen) throw RelapseRefusedException()
@@ -66,7 +76,7 @@ class UnlockPolicy(
     private fun outcome(now: Instant, s: Settings): PressOutcome {
         val used = jokersUsed(schedule.dayOf(now))
         val o = overrides()
-        val isNight = schedule.activeNight(now) != null || o.forceNight
+        val isNight = schedule.activeNight(now) != null || o.nightForcedAt(now)
         return if (!isNight && !o.forceJokersExhausted && used < s.jokersPerDay) PressOutcome.Joker(s.jokersPerDay - used - 1)
         else PressOutcome.Relapse(streak.current(now))
     }

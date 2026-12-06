@@ -2,9 +2,9 @@ package rehab.app.ui
 
 import rehab.app.dev.DevSession
 
-/** Textes de la session de test (mode développeur), repris mot pour mot de la fiche et des planches EnCours-…. */
+/** Textes de la session de test (mode développeur). */
 object DevText {
-    /** Bandeau de l'Accueil (EnCours-Main). */
+    /** Bandeau de l'Accueil, en tête, du même composant que les alertes. */
     fun banner(s: DevSession.State): String = buildString {
         append("Session de test · ${s.project}")
         if (s.suspended) append(" · blocage suspendu")
@@ -18,10 +18,10 @@ object DevText {
         if (s.suspended) "Blocage suspendu tant que Claude Code travaille" else "Données de test, annulées à la fermeture"
     const val CHANNEL = "Session de test"
 
-    /** En-tête de l'écran de blocage (EnCours-Overlay-Relapse), affiché en capitales comme « REHAB · BLOCAGE ». */
+    /** En-tête de l'écran de blocage, affiché en capitales comme « REHAB · BLOCAGE ». */
     const val OVERLAY_HEADER = "Rehab · session de test"
     const val RELAPSE_IMPOSSIBLE = "Relapse impossible pendant une session de test"
 
-    /** Préfixe ambre du type d'une ligne du Journal écrite pendant une session (EnCours-Journal). */
+    /** Préfixe ambre du type d'une ligne du Journal écrite pendant une session. */
     const val JOURNAL_PREFIX = "Test · "
 }

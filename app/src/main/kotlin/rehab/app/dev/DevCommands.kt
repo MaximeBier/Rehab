@@ -13,6 +13,7 @@ import rehab.domain.model.NightWindow
 import rehab.domain.model.QuotaWindow
 import rehab.domain.model.Settings
 import rehab.domain.policy.PressOutcome
+import rehab.domain.ports.DevOverrides
 import rehab.rules.catalog.InstagramRules
 import java.io.File
 import java.time.DayOfWeek
@@ -44,7 +45,7 @@ class DevCommands(private val context: Context, private val graph: AppGraph) {
         if (c !in COMMANDS) return Reply(false, "Refusé : commande inconnue « $c ». Liste : help")
         if (c == "open") return open(x)
         if (c in WITHOUT_SESSION) {
-            if (session.isActive()) session.renew()
+            session.withActive { }
             return when (c) {
                 "help" -> Reply(true, HELP)
                 "state" -> Reply(true, state())
@@ -52,35 +53,34 @@ class DevCommands(private val context: Context, private val graph: AppGraph) {
                 else -> capture()
             }
         }
-        if (!session.isActive()) return Reply(false, "Refusé : ${session.refusalWithoutSession()}. Commande « $c » réservée à une session ouverte")
-        val reply = when (c) {
-            "renew" -> session.renew().let { Reply(it.ok, it.message + " · fermeture prévue " + expiry()) }
-            "close" -> session.close(DevSession.Closure.COMMAND).let { Reply(it.ok, it.message) }
-            "suspend" -> {
-                val on = bool(x, "on", default = true)
-                session.update { it.copy(suspended = on) }
-                Reply(true, if (on) "Blocage suspendu" else "Blocage rétabli")
-            }
+        // Une fermeture interrompue peut être relancée par « close ».
+        if (c == "close" && session.closingPending()) return session.close(DevSession.Closure.COMMAND).let { Reply(it.ok, it.message) }
+        // Paramètres lus avant toute écriture : un paramètre invalide ne change rien.
+        val action: (DevSession.State) -> Reply = when (c) {
+            "renew" -> { _ -> Reply(true, "Session renouvelée") }
+            "close" -> return session.close(DevSession.Closure.COMMAND).let { Reply(it.ok, it.message) }.also { service?.reevaluate() }
+            "suspend" -> suspend(x)
             "force" -> force(x)
             "fill" -> fill(x)
             "shift" -> shift(x)
             "settings" -> settings(x)
             "overlay" -> overlay(x)
-            "onboarding" -> {
-                session.renew()
+            "onboarding" -> { _ ->
                 check(graph.uiPrefs.edit().putBoolean(AppGraph.ONBOARDING_DONE, false).commit())
                 Reply(true, "Premier lancement relancé : il s'affiche au prochain retour de Rehab au premier plan")
             }
-            "notify" -> {
-                session.renew()
+            "notify" -> { _ ->
                 val version = graph.versionChecker.versionOf(InstagramRules.PACKAGE)
                 graph.notifier.notifyOutOfRange(InstagramRules.PACKAGE, version)
                 Reply(true, "Notification « Règles à mettre à jour pour ${AppDisplayNames.of(InstagramRules.PACKAGE)} $version » envoyée (si les notifications sont autorisées)")
             }
             else -> error("non géré : $c")
         }
+        // Sous le verrou de la session : une fermeture ne peut pas se glisser entre le contrôle et l'écriture.
+        val reply = session.withActive(action)
+            ?: return Reply(false, "Refusé : ${session.refusalWithoutSession()}. Commande « $c » réservée à une session ouverte")
         if (c != "overlay") service?.reevaluate()
-        return reply
+        return if (reply.ok) reply.copy(text = reply.text + " · fermeture prévue " + expiry()) else reply
     }
 
     // ---- session ----
@@ -95,42 +95,57 @@ class DevCommands(private val context: Context, private val graph: AppGraph) {
 
     private fun expiry(): String = session.state()?.let { realTime(it.expiresAtMillis) } ?: "—"
 
-    private fun force(x: Bundle): Reply {
-        val condition = x.getString("condition") ?: throw IllegalArgumentException("paramètre condition manquant : night, quota, jokers ou notrecord")
+    /** Écrit [change] dans l'état de session ; appelé sous le verrou de [DevSession.withActive]. */
+    private fun set(change: (DevSession.State) -> DevSession.State, reply: String): (DevSession.State) -> Reply =
+        { _ -> session.update(change).let { Reply(it.ok, if (it.ok) reply else "Refusé : " + it.message) } }
+
+    private fun suspend(x: Bundle): (DevSession.State) -> Reply {
         val on = bool(x, "on", default = true)
-        session.update {
-            when (condition) {
-                "night" -> it.copy(forceNight = on)
-                "quota" -> it.copy(forceQuota = on)
-                "jokers" -> it.copy(forceJokersExhausted = on)
-                "notrecord" -> it.copy(forceNotRecord = on)
-                else -> throw IllegalArgumentException("condition inconnue « $condition » : night, quota, jokers ou notrecord")
-            }
-        }
-        return Reply(true, "Condition $condition ${if (on) "forcée" else "levée"}")
+        return set({ it.copy(suspended = on) }, if (on) "Blocage suspendu" else "Blocage rétabli")
     }
 
-    private fun fill(x: Bundle): Reply {
+    private fun force(x: Bundle): (DevSession.State) -> Reply {
+        val condition = x.getString("condition") ?: throw IllegalArgumentException("paramètre condition manquant : night, quota, jokers ou notrecord")
+        require(condition in VARIANTS) { "condition inconnue « $condition » : night, quota, jokers ou notrecord" }
+        val on = bool(x, "on", default = true)
+        // Fin fixée au moment du forçage, en heure de l'app.
+        fun until(length: Duration) = if (on) graph.clock.now().plus(length).toEpochMilli() else 0L
+        return set({
+            when (condition) {
+                "night" -> it.copy(forcedNightUntilMillis = until(DevOverrides.FORCED_NIGHT_LENGTH))
+                "quota" -> it.copy(forcedQuotaUntilMillis = until(DevOverrides.FORCED_QUOTA_LENGTH))
+                "jokers" -> it.copy(forceJokersExhausted = on)
+                else -> it.copy(forceNotRecord = on)
+            }
+        }, "Condition $condition ${if (on) "forcée" else "levée"}")
+    }
+
+    private fun fill(x: Bundle): (DevSession.State) -> Reply {
         val minutes = int(x, "minutes")
         require(minutes in 1..24 * 60) { "minutes entre 1 et 1440" }
-        session.renew()
-        val now = graph.clock.now()
-        // Usage fictif, marqué comme toute ligne de la session, terminé à l'heure de l'app.
-        graph.usageLog.insertClosed(InstagramRules.APP, now.minus(Duration.ofMinutes(minutes.toLong())), now)
-        return Reply(true, "Quota rempli de $minutes min fictives")
+        return { _ ->
+            val now = graph.clock.now()
+            // Usage fictif, toujours marqué, terminé à l'heure de l'app.
+            graph.usageLog.insertClosed(InstagramRules.APP, now.minus(Duration.ofMinutes(minutes.toLong())), now, test = true)
+            Reply(true, "Quota rempli de $minutes min fictives")
+        }
     }
 
-    private fun shift(x: Bundle): Reply {
+    private fun shift(x: Bundle): (DevSession.State) -> Reply {
         val minutes = long(x, "minutes")
         // Pas de décalage négatif : de vraies lignes se retrouveraient dans le futur de l'app et compteraient.
         require(minutes in 0..60L * 24 * 30) { "minutes entre 0 et 43200 (30 jours) ; un décalage négatif est refusé" }
-        session.update { it.copy(offsetMillis = minutes * 60_000) }
-        return Reply(true, if (minutes == 0L) "Heure de l'app remise à l'heure réelle" else "Heure de l'app décalée de +$minutes min : ${appTime()}")
+        return { _ ->
+            session.update { it.copy(offsetMillis = minutes * 60_000) }.let {
+                if (!it.ok) Reply(false, "Refusé : " + it.message)
+                else Reply(true, if (minutes == 0L) "Heure de l'app remise à l'heure réelle" else "Heure de l'app décalée de +$minutes min : ${appTime()}")
+            }
+        }
     }
 
-    private fun settings(x: Bundle): Reply {
-        session.renew()
+    private fun settings(x: Bundle): (DevSession.State) -> Reply {
         var s = graph.settingsRepo.get()
+        val before = s
         x.getString("json")?.let { s = runCatching { SettingsCodec.decode(it) }.getOrElse { e -> throw IllegalArgumentException("json illisible : ${e.message}") } }
         if (x.containsKey("jokers")) s = s.copy(jokersPerDay = int(x, "jokers").also { require(it >= 0) { "jokers ≥ 0" } })
         if (x.containsKey("joker_min")) s = s.copy(jokerDuration = Duration.ofMinutes(positive(x, "joker_min")))
@@ -138,30 +153,46 @@ class DevCommands(private val context: Context, private val graph: AppGraph) {
         if (x.containsKey("hold_s")) s = s.copy(holdDuration = Duration.ofSeconds(positive(x, "hold_s")))
         x.getString("quota")?.let { s = s.copy(quotaWindows = parseQuota(it)) }
         x.getString("night")?.let { s = s.copy(nights = s.nights + parseNight(it)) }
-        if (s == graph.settingsRepo.get()) return Reply(false, "Refusé : aucun réglage donné. Paramètres : json, jokers, joker_min, relapse_min, hold_s, quota, night")
-        // Sans les verrous du §6 : c'est le but de la commande. La fermeture de la session remet les réglages d'origine.
-        graph.settingsRepo.set(s)
-        return Reply(true, "Réglages modifiés :\n" + SettingsCodec.encode(s))
+        require(s != before) { "aucun réglage donné. Paramètres : json, jokers, joker_min, relapse_min, hold_s, quota, night" }
+        val proposed = s
+        return { _ ->
+            // Sans les verrous des réglages : c'est le but de la commande. La fermeture remet les réglages d'origine.
+            graph.settingsRepo.set(proposed)
+            Reply(true, "Réglages modifiés :\n" + SettingsCodec.encode(proposed))
+        }
     }
 
-    private fun overlay(x: Bundle): Reply {
+    private fun overlay(x: Bundle): (DevSession.State) -> Reply {
         val variant = x.getString("variant") ?: throw IllegalArgumentException("paramètre variant manquant : night, quota, jokers ou notrecord")
         require(variant in VARIANTS) { "variante inconnue « $variant » : night, quota, jokers ou notrecord" }
-        session.renew()
-        val s = service ?: return Reply(false, "Refusé : service d'accessibilité inactif, l'écran de blocage ne peut pas s'afficher")
-        s.showDevOverlay(variant)
-        return Reply(true, "Écran de blocage « $variant » affiché jusqu'à « Quitter »")
+        return { _ ->
+            val s = service
+            if (s == null) Reply(false, "Refusé : service d'accessibilité inactif, l'écran de blocage ne peut pas s'afficher")
+            else {
+                s.showDevOverlay(variant)
+                Reply(true, "Écran de blocage « $variant » affiché jusqu'à « Quitter » ou la fin de la session")
+            }
+        }
     }
 
     // ---- sans session ----
 
     private fun capture(): Reply {
         graph.capture.request(0, graph.clock.now().toEpochMilli())
+        service?.reevaluate()
         return Reply(true, "Capture demandée : le prochain écran d'Instagram ou de X analysé est enregistré dans files/captures/")
     }
 
     private fun export(): Reply {
         val stamp = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH-mm-ss").format(Instant.now().atZone(ZoneId.systemDefault()))
+        // Un seul export gardé sur le téléphone : le précédent, déjà récupéré, est supprimé.
+        File(context.filesDir, "export").deleteRecursively()
+        // Un seul export gardé sur le téléphone : le précédent, déjà récupéré, est supprimé.
+        File(context.filesDir, "export").deleteRecursively()
+        // Un seul export gardé sur le téléphone : le précédent, déjà récupéré, est supprimé.
+        File(context.filesDir, "export").deleteRecursively()
+        // Un seul export gardé sur le téléphone : le précédent, déjà récupéré, est supprimé.
+        File(context.filesDir, "export").deleteRecursively()
         val dir = File(context.filesDir, "export/$stamp").apply { mkdirs() }
         // Point de contrôle du journal WAL : sans lui, la copie de rehab.db serait incomplète.
         graph.db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { it.moveToFirst() }
@@ -191,13 +222,17 @@ class DevCommands(private val context: Context, private val graph: AppGraph) {
             is PressOutcome.Joker -> "joker (${p.remainingAfter} restant(s) après)"
             is PressOutcome.Relapse -> if (s != null) "relapse, impossible pendant une session" else "relapse"
         }
-        val sessionLine = if (s == null) {
+        val sessionLine = if (s == null && session.closingPending()) {
+            "fermeture en cours (interrompue, elle est retentée ; « close » la relance)"
+        } else if (s == null) {
             "aucune" + (session.lastClosure()?.let { " (dernière fermeture : ${CLOSURES.getValue(it)})" } ?: "")
         } else buildList {
             add("ouverte · ${s.project}")
             add("fermeture prévue ${realTime(s.expiresAtMillis)} sans renouvellement")
             if (s.suspended) add("blocage suspendu")
-            val forced = listOfNotNull("nuit".takeIf { s.forceNight }, "quota".takeIf { s.forceQuota },
+            val forced = listOfNotNull(
+                s.forcedNightUntilMillis.takeIf { it != 0L }?.let { "nuit jusqu'à " + Instant.ofEpochMilli(it).atZone(zone).format(HM) },
+                s.forcedQuotaUntilMillis.takeIf { it != 0L }?.let { "quota jusqu'à " + Instant.ofEpochMilli(it).atZone(zone).format(HM) },
                 "jokers épuisés".takeIf { s.forceJokersExhausted }, "hors record".takeIf { s.forceNotRecord })
             if (forced.isNotEmpty()) add("conditions forcées : " + forced.joinToString(", "))
             if (s.offsetMillis != 0L) add("heure décalée de +${s.offsetMillis / 60_000} min")
@@ -287,8 +322,8 @@ class DevCommands(private val context: Context, private val graph: AppGraph) {
 
         /** Blocage affiché par une variante de la commande overlay. */
         fun variantDecision(variant: String, now: Instant): Decision.Block = when (variant) {
-            "night" -> Decision.Block(BlockReason.Night, now.plus(Duration.ofHours(8)))
-            else -> Decision.Block(BlockReason.Quota, now.plus(Duration.ofMinutes(30)))
+            "night" -> Decision.Block(BlockReason.Night, now.plus(DevOverrides.FORCED_NIGHT_LENGTH))
+            else -> Decision.Block(BlockReason.Quota, now.plus(DevOverrides.FORCED_QUOTA_LENGTH))
         }
 
         val HELP = """

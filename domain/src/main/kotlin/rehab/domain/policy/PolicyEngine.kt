@@ -21,9 +21,9 @@ class PolicyEngine(
         if (o.suspended) return Decision.Allow
         if (unlock.activeUnlockUntil(now) != null) return Decision.Allow
         schedule.activeNight(now)?.let { return Decision.Block(BlockReason.Night, it.end) }
-        if (o.forceNight) return Decision.Block(BlockReason.Night, now.plus(DevOverrides.FORCED_NIGHT_LENGTH))
+        if (o.nightForcedAt(now)) return Decision.Block(BlockReason.Night, o.forcedNightUntil!!)
         quotaStatus(now).unlockAt?.let { return Decision.Block(BlockReason.Quota, it) }
-        if (o.forceQuota) return Decision.Block(BlockReason.Quota, now.plus(DevOverrides.FORCED_QUOTA_LENGTH))
+        if (o.quotaForcedAt(now)) return Decision.Block(BlockReason.Quota, o.forcedQuotaUntil!!)
         return Decision.Allow
     }
 

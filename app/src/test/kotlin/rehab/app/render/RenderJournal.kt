@@ -70,7 +70,7 @@ class RenderJournal {
         Box(Modifier.size(390.dp, 844.dp)) { JournalContent(days) }
     }
 
-    // Mode développeur — planche EnCours-Journal : lignes de la session précédées de « Test · », en ambre.
+    // Mode développeur, session de test : lignes de la session précédées de « Test · », en ambre.
     @Test fun `journal session de test`() = compose.renderPng("encours-journal") {
         val testJoker = Event.Joker(at(20, 22, 31), at(20, 22, 36))
         val events = listOf(

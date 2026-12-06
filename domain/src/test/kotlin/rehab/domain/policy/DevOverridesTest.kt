@@ -41,21 +41,24 @@ class DevOverridesTest {
     }
 
     @Test fun `la suspension l emporte sur la nuit reelle et sur les conditions forcees`() {
-        o = DevOverrides(sessionOpen = true, suspended = true, forceNight = true, forceQuota = true)
+        o = DevOverrides(sessionOpen = true, suspended = true, forcedNightUntil = at(22, 7), forcedQuotaUntil = at(22, 7))
         assertEquals(Decision.Allow, engine.evaluate(at(21, 23, 30)))
         assertEquals(Decision.Allow, engine.evaluate(at(21, 15)))
     }
 
-    @Test fun `nuit forcee de jour bloque 8 heures`() {
-        o = DevOverrides(sessionOpen = true, forceNight = true)
+    @Test fun `nuit forcee de jour bloque jusqu a sa fin fixee puis cesse`() {
+        o = DevOverrides(sessionOpen = true, forcedNightUntil = at(21, 23))
         val d = engine.evaluate(at(21, 15))
         assertIs<Decision.Block>(d)
         assertEquals(BlockReason.Night, d.reason)
         assertEquals(at(21, 23), d.unlockAt)
+        assertEquals(at(21, 23), (engine.evaluate(at(21, 16)) as Decision.Block).unlockAt)   // fin fixe, pas glissante
+        o = DevOverrides(sessionOpen = true, forcedNightUntil = at(21, 16))
+        assertEquals(Decision.Allow, engine.evaluate(at(21, 16, 1)))
     }
 
-    @Test fun `quota force bloque 30 minutes`() {
-        o = DevOverrides(sessionOpen = true, forceQuota = true)
+    @Test fun `quota force bloque jusqu a sa fin`() {
+        o = DevOverrides(sessionOpen = true, forcedQuotaUntil = at(21, 15, 30))
         val d = engine.evaluate(at(21, 15))
         assertIs<Decision.Block>(d)
         assertEquals(BlockReason.Quota, d.reason)
@@ -63,7 +66,7 @@ class DevOverridesTest {
     }
 
     @Test fun `un joker de test debloque meme sous condition forcee`() {
-        o = DevOverrides(sessionOpen = true, forceQuota = true)
+        o = DevOverrides(sessionOpen = true, forcedQuotaUntil = at(21, 15, 30))
         unlock.commit(at(21, 15))
         assertEquals(Decision.Allow, engine.evaluate(at(21, 15, 2)))
     }
@@ -74,7 +77,7 @@ class DevOverridesTest {
     }
 
     @Test fun `la nuit forcee prevoit un relapse meme avec des jokers restants`() {
-        o = DevOverrides(sessionOpen = true, forceNight = true)
+        o = DevOverrides(sessionOpen = true, forcedNightUntil = at(21, 23))
         assertIs<PressOutcome.Relapse>(unlock.preview(at(21, 15)))
     }
 
@@ -108,5 +111,15 @@ class DevOverridesTest {
         assertTrue(streak.summary(at(21, 18)).inRecord)
         o = DevOverrides(sessionOpen = true, forceNotRecord = true)
         assertFalse(streak.summary(at(21, 18)).inRecord)
+    }
+
+    @Test fun `un appui affiche comme joker ne devient jamais un relapse`() {
+        unlock.commit(at(21, 10)); unlock.commit(at(21, 12))            // jokers épuisés depuis l'affichage
+        assertFailsWith<UnlockPolicy.OutcomeChangedException> { unlock.commit(at(21, 15), ActiveUnlock.Kind.Joker) }
+        assertTrue(events.all().none { it is Event.Relapse })
+    }
+
+    @Test fun `un appui affiche comme joker devient un joker`() {
+        assertIs<Event.Joker>(unlock.commit(at(21, 15), ActiveUnlock.Kind.Joker))
     }
 }

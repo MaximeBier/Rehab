@@ -24,14 +24,20 @@ class DevSessionTest {
         var closedUsage = 0
         var failDelete = 0
         var failRestore = false
+        var failWrite = false
+        var usageClosable = true
         val errors = mutableListOf<String>()
         override fun deleteTestRows() { if (failDelete > 0) { failDelete--; error("disque plein") }; testRows = 0 }
         override fun countTestRows() = testRows
         override fun settingsJson() = settings
-        override fun restoreSettings(json: String?) { if (failRestore) error("illisible"); settings = json }
+        override fun restoreSettings(json: String?) {
+            if (failRestore) throw IllegalArgumentException("illisible")
+            if (failWrite) error("disque plein")
+            settings = json
+        }
         override fun onboardingDone() = onboarding
         override fun restoreOnboarding(done: Boolean) { onboarding = done }
-        override fun closeOpenUsage() { closedUsage++ }
+        override fun closeOpenUsage(): Boolean { closedUsage++; return usageClosable }
         override fun logError(message: String) { errors += message }
     }
 
@@ -123,5 +129,42 @@ class DevSessionTest {
         session.recoverAtStartup()
         assertEquals(0, data.testRows)
         assertEquals(DevSession.Closure.EXPIRED, session.lastClosure())
+    }
+
+    @Test fun settingsWriteFailureKeepsTheClosurePendingAndTheBackup() {
+        session.open("Verso")
+        data.settings = """{"b":2}"""; data.failWrite = true
+        assertFalse(session.close(DevSession.Closure.COMMAND).ok)
+        assertTrue(session.closingPending())
+        assertEquals("Fermeture de la session en cours", session.renew().message)
+        data.failWrite = false
+        assertTrue(session.close(DevSession.Closure.COMMAND).ok)          // « close » relance la reprise
+        assertEquals("""{"a":1}""", data.settings)
+    }
+
+    @Test fun interruptedClosureIsRetriedWhileTheProcessRuns() {
+        session.open("Verso")
+        data.testRows = 3; data.failDelete = 1
+        session.close(DevSession.Closure.USER)
+        real += 61_000
+        assertNull(session.state())                                       // relance en arrière-plan
+        Thread.sleep(300)
+        assertEquals(0, data.testRows)
+        assertEquals(DevSession.Closure.USER, session.lastClosure())
+    }
+
+    @Test fun openingFailsCleanlyWhenTheEngineDoesNotAnswer() {
+        data.usageClosable = false
+        assertFalse(session.open("Verso").ok)
+        assertFalse(session.isActive())
+        assertFalse(session.closingPending())
+    }
+
+    @Test fun commandsCannotWriteOnceTheSessionIsClosed() {
+        session.open("Verso")
+        session.close(DevSession.Closure.USER)
+        var ran = false
+        assertNull(session.withActive { ran = true })
+        assertFalse(ran)
     }
 }

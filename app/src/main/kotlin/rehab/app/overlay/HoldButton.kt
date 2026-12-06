@@ -48,7 +48,7 @@ fun HoldButton(
     done: Boolean,
     doneValue: String,
     scale: Float,
-    /** Faux : bouton éteint, sans geste (relapse pendant une session de test, planche EnCours-Overlay-Relapse). */
+    /** Faux : bouton éteint, sans geste (relapse pendant une session de test). */
     enabled: Boolean = true,
     onPressChange: (Boolean) -> Unit,
 ) {

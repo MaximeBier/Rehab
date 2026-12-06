@@ -40,16 +40,20 @@ interface StreakRecordRepo {
  * ni la session ni adb : il lit seulement ces drapeaux, relus à chaque calcul.
  *
  * [sessionOpen] : une session de test est ouverte (aucun relapse, record jamais écrit).
- * [suspended] : plus aucun blocage, l'emporte sur tout. Les autres drapeaux forcent une condition.
+ * [suspended] : plus aucun blocage, l'emporte sur tout. Les autres champs forcent une condition : une nuit ou un quota
+ * forcés ont une fin fixée au moment du forçage ([forcedNightUntil], [forcedQuotaUntil]), et cessent à cette fin.
  */
 data class DevOverrides(
     val sessionOpen: Boolean = false,
     val suspended: Boolean = false,
-    val forceNight: Boolean = false,
-    val forceQuota: Boolean = false,
+    val forcedNightUntil: java.time.Instant? = null,
+    val forcedQuotaUntil: java.time.Instant? = null,
     val forceJokersExhausted: Boolean = false,
     val forceNotRecord: Boolean = false,
 ) {
+    fun nightForcedAt(now: java.time.Instant): Boolean = forcedNightUntil?.let { now < it } ?: false
+    fun quotaForcedAt(now: java.time.Instant): Boolean = forcedQuotaUntil?.let { now < it } ?: false
+
     companion object {
         val NONE = DevOverrides()
         /** Fin d'une nuit forcée, et d'un quota forcé, à partir de l'instant du calcul. */

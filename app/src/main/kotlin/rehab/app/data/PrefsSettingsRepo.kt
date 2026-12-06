@@ -23,7 +23,11 @@ class PrefsSettingsRepo(private val prefs: SharedPreferences) : SettingsRepo {
      */
     @Synchronized
     fun restoreRaw(json: String?) {
-        val settings = if (json == null) Settings.DEFAULT else SettingsCodec.decode(json)
+        val settings = if (json == null) Settings.DEFAULT else try {
+            SettingsCodec.decode(json)
+        } catch (e: Exception) {
+            throw IllegalArgumentException("réglages illisibles", e)
+        }
         val editor = if (json == null) prefs.edit().remove(KEY) else prefs.edit().putString(KEY, json)
         check(editor.commit()) { "écriture des réglages impossible" }
         cached = settings

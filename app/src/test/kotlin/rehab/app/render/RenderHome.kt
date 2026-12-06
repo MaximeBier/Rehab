@@ -115,7 +115,7 @@ class RenderHome {
         Box(Modifier.size(390.dp, 844.dp)) { HomeScreen(state) { _: AlertAction -> } }
     }
 
-    // Mode développeur — planche EnCours-Main : bandeau de la session en tête, action « Fermer ».
+    // Mode développeur, session de test : bandeau de la session en tête, action « Fermer ».
     @Test fun `home session de test`() = compose.renderPng("encours-main") {
         val now = at(12, 0)
         val night = Schedule.NightPeriod(now.atZone(zone).toLocalDate(), at(23, 0), at(23, 0).plus(Duration.ofMinutes(510)))

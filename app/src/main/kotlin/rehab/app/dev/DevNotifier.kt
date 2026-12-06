@@ -30,8 +30,9 @@ class DevNotifier(private val context: Context) {
             alarms.cancel(pending(ACTION_EXPIRE))
             return
         }
-        // Alarme inexacte : le blocage revient de toute façon à l'heure, l'état de session étant relu à chaque décision.
-        alarms.set(AlarmManager.RTC_WAKEUP, state.expiresAtMillis + 1000, pending(ACTION_EXPIRE))
+        // Alarme inexacte mais tenue en veille profonde : le blocage revient de toute façon à l'heure, l'état de session
+        // étant relu à chaque décision ; l'alarme retire la notification.
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, state.expiresAtMillis + 1000, pending(ACTION_EXPIRE))
         if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(rehab.app.R.drawable.ic_launcher_monochrome)
