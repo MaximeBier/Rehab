@@ -82,4 +82,24 @@ class RoomAdaptersTest {
         assertEquals(7, repo.bestDays())
         assertEquals(t0, repo.installedAt())
     }
+
+    @Test fun testRowsAreMarkedAndOnlyThoseAreDeleted() {
+        var marking = false
+        val usage = RoomUsageLog(db.usageIntervals()) { marking }
+        val events = RoomEventLog(db.events(), marker = { marking })
+        val real = usage.open(TargetId("InstagramApp"), t0)
+        usage.update(real.copy(end = t0.plusSeconds(60), open = false))
+        events.append(Event.Joker(t0, t0.plusSeconds(300)))
+        marking = true
+        val test = usage.open(TargetId("XApp"), t0.plusSeconds(100))
+        usage.update(test.copy(end = t0.plusSeconds(160), open = false))   // la mise à jour garde le marquage
+        events.append(Event.Joker(t0.plusSeconds(100), t0.plusSeconds(400)))
+        events.appendUnmarked(Event.Error(t0.plusSeconds(110), "fermeture"))
+        assertEquals(setOf(test.id), usage.testIds())
+        assertEquals(setOf(events.keyOf(Event.Joker(t0.plusSeconds(100), t0.plusSeconds(400)))), events.testKeys())
+        usage.deleteTest(); events.deleteTest()
+        assertEquals(listOf(real.id), usage.intervalsSince(Instant.EPOCH).map { it.id })
+        assertEquals(listOf(Event.Joker(t0, t0.plusSeconds(300)), Event.Error(t0.plusSeconds(110), "fermeture")), events.all())
+        assertEquals(0, usage.countTest() + events.countTest())
+    }
 }

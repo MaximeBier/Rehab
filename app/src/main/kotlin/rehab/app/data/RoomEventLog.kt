@@ -7,15 +7,30 @@ import rehab.domain.model.Event
 import rehab.domain.ports.EventLog
 import java.time.Instant
 
-class RoomEventLog(private val dao: EventDao, private val maxErrors: Int = 500) : EventLog {
+class RoomEventLog(
+    private val dao: EventDao,
+    private val maxErrors: Int = 500,
+    private val marker: TestMarker = TestMarker.NEVER,
+) : EventLog {
 
-    override fun append(event: Event) {
-        dao.insert(event.toEntity())
+    override fun append(event: Event) = insert(event, marker.isTest())
+
+    /** Écrit un événement réel même pendant une session de test (erreur de fermeture : elle ne doit pas disparaître avec elle). */
+    fun appendUnmarked(event: Event) = insert(event, false)
+
+    private fun insert(event: Event, test: Boolean) {
+        dao.insert(event.toEntity().copy(test = test))
         if (event is Event.Error) {
             val excess = dao.countErrors() - maxErrors
             if (excess > 0) dao.deleteOldestErrors(excess)
         }
     }
+
+    /** Clés (« TYPE@instant ») des événements écrits pendant une session de test, pour le Journal. */
+    fun testKeys(): Set<String> = dao.testEvents().map { "${it.type}@${it.atUtc}" }.toSet()
+    fun keyOf(event: Event): String = event.toEntity().let { "${it.type}@${it.atUtc}" }
+    fun countTest(): Int = dao.countTest()
+    fun deleteTest() = dao.deleteTest()
 
     override fun all(): List<Event> = dao.all().mapNotNull { it.toDomain() }
 

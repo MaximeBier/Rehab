@@ -25,6 +25,19 @@ interface UsageIntervalDao {
 
     @Query("DELETE FROM usage_intervals WHERE open = 0 AND end_utc < :beforeUtc")
     fun purgeBefore(beforeUtc: Long)
+
+    /** Mise à jour sans toucher à la colonne `test` : l'entité complète écraserait le marquage de la ligne. */
+    @Query("UPDATE usage_intervals SET target_id = :targetId, start_utc = :startUtc, end_utc = :endUtc, open = :open WHERE id = :id")
+    fun updateInterval(id: Long, targetId: String, startUtc: Long, endUtc: Long, open: Boolean)
+
+    @Query("SELECT id FROM usage_intervals WHERE test = 1")
+    fun testIds(): List<Long>
+
+    @Query("SELECT COUNT(*) FROM usage_intervals WHERE test = 1")
+    fun countTest(): Int
+
+    @Query("DELETE FROM usage_intervals WHERE test = 1")
+    fun deleteTest()
 }
 
 @Dao
@@ -40,11 +53,20 @@ interface EventDao {
     @Query("SELECT * FROM events WHERE type = 'RELAPSE' ORDER BY at_utc, id")
     fun relapses(): List<EventEntity>
 
-    @Query("SELECT COUNT(*) FROM events WHERE type = 'ERROR'")
+    @Query("SELECT COUNT(*) FROM events WHERE type = 'ERROR' AND test = 0")
     fun countErrors(): Int
 
-    @Query("DELETE FROM events WHERE id IN (SELECT id FROM events WHERE type = 'ERROR' ORDER BY at_utc, id LIMIT :n)")
+    @Query("DELETE FROM events WHERE id IN (SELECT id FROM events WHERE type = 'ERROR' AND test = 0 ORDER BY at_utc, id LIMIT :n)")
     fun deleteOldestErrors(n: Int)
+
+    @Query("SELECT * FROM events WHERE test = 1")
+    fun testEvents(): List<EventEntity>
+
+    @Query("SELECT COUNT(*) FROM events WHERE test = 1")
+    fun countTest(): Int
+
+    @Query("DELETE FROM events WHERE test = 1")
+    fun deleteTest()
 }
 
 @Dao

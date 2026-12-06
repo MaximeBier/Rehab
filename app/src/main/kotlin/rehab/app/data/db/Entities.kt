@@ -12,6 +12,8 @@ data class UsageIntervalEntity(
     @ColumnInfo(name = "start_utc") val startUtc: Long,
     @ColumnInfo(name = "end_utc") val endUtc: Long,
     val open: Boolean,
+    /** Ligne écrite pendant une session de test (mode développeur) : supprimée à la fermeture, jamais autrement. */
+    @ColumnInfo(name = "test", defaultValue = "0") val test: Boolean = false,
 )
 
 @Entity(tableName = "events", indices = [Index("at_utc")])
@@ -23,6 +25,7 @@ data class EventEntity(
     @ColumnInfo(name = "package_name") val packageName: String? = null,
     val version: String? = null,
     val message: String? = null,
+    @ColumnInfo(name = "test", defaultValue = "0") val test: Boolean = false,
 )
 
 @Entity(tableName = "streak_record")
