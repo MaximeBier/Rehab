@@ -8,6 +8,7 @@ import rehab.app.data.RoomUsageLog
 import rehab.app.data.StatsPrefs
 import rehab.app.data.TestMarker
 import rehab.app.dev.DevClock
+import rehab.app.dev.DevNotifier
 import rehab.app.dev.DevSession
 import rehab.app.service.RehabAccessibilityService
 import rehab.domain.model.Event
@@ -75,7 +76,10 @@ class AppGraph(context: Context) {
     val notifier = AndroidRulesNotifier(context)
     val versionChecker = VersionChecker(PackageManagerVersions(context.packageManager), catalog, degraded, eventLog, notifier, clock)
 
+    val devNotifier = DevNotifier(context)
+
     init {
+        session.addListener { devNotifier.update(session.state()) }
         session.data = object : DevSession.Data {
             override fun deleteTestRows() { db.runInTransaction { usageLog.deleteTest(); eventLog.deleteTest() } }
             override fun countTestRows() = usageLog.countTest() + eventLog.countTest()

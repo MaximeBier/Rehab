@@ -14,7 +14,7 @@ import java.time.format.DateTimeFormatter
 
 enum class PillTone { Accent, Muted, Warn }
 data class Pill(val text: String, val tone: PillTone)
-enum class AlertAction { OpenAccessibility, OpenDebug }
+enum class AlertAction { OpenAccessibility, OpenDebug, CloseTestSession }
 data class HomeAlert(val text: String, val action: AlertAction?)
 data class Gauge(val label: String, val value: String, val fraction: Float, val exceeded: Boolean)
 data class NightLine(val label: String, val value: String)

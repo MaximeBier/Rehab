@@ -83,6 +83,8 @@ fun RehabApp(vm: RehabViewModel) {
     // soit une requête `Settings.Secure` sur le thread principal chaque seconde.
     // `remember(tick)` ne relit ce prérequis qu'au retour au premier plan.
     val accessibilityEnabled = remember(tick) { prerequisites.accessibilityEnabled() }
+    // Relu au retour au premier plan : la commande onboarding du mode développeur peut le relancer.
+    LaunchedEffect(tick) { onboardingDone = prefs.getBoolean("onboarding_done", false) }
     if (!onboardingDone || !accessibilityEnabled) {
         Box(Modifier.fillMaxSize().background(RehabColors.Bg).statusBarsPadding().navigationBarsPadding()) {
             OnboardingScreen(prerequisites, vm) {
@@ -114,6 +116,7 @@ fun RehabApp(vm: RehabViewModel) {
                     when (action) {
                         AlertAction.OpenAccessibility -> prerequisites.openAccessibilitySettings()
                         AlertAction.OpenDebug -> tab = Tab.Debug
+                        AlertAction.CloseTestSession -> vm.closeTestSession()
                     }
                 }
                 Tab.Reglages -> SettingsScreen(vm)

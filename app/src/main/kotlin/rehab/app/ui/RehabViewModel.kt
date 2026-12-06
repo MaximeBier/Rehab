@@ -1,5 +1,7 @@
 package rehab.app.ui
 
+import rehab.app.dev.DevSession
+import rehab.app.service.RehabAccessibilityService
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +67,15 @@ enum class Tab(val label: String) { Accueil("Accueil"), Reglages("Réglages"), J
 class RehabViewModel(private val graph: AppGraph) : ViewModel() {
     private val _home = MutableStateFlow(HomeUiState())
     val home: StateFlow<HomeUiState> = _home
+
+    /** « Fermer » du bandeau : ferme la session de test comme la commande, au nom de Maxime. */
+    fun closeTestSession() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { graph.session.close(DevSession.Closure.USER) }
+            RehabAccessibilityService.instance?.reevaluate()
+            refreshNow()
+        }
+    }
 
     fun refreshNow() { viewModelScope.launch { _home.value = withContext(Dispatchers.IO) { compute() } } }
 
@@ -275,6 +286,8 @@ class RehabViewModel(private val graph: AppGraph) : ViewModel() {
         val serviceConnected = graph.serviceState.connected.value
         val quota = graph.policy.quotaStatus(now)
         val alerts = buildList {
+            // Session de test (mode développeur) : en tête, du même composant que les alertes.
+            graph.session.state()?.let { add(HomeAlert(DevText.banner(it), AlertAction.CloseTestSession)) }
             if (!serviceConnected) add(HomeText.serviceAlert())
             graph.versionChecker.statuses.value.forEach { s ->
                 if (!s.installed) add(HomeText.notInstalledAlert(s.packageName))

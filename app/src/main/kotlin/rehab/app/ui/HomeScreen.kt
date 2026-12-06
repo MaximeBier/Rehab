@@ -40,6 +40,7 @@ internal fun PillTone.color(): Color = when (this) {
 private fun AlertAction.label(): String = when (this) {
     AlertAction.OpenAccessibility -> "Activer"
     AlertAction.OpenDebug -> "Debug"
+    AlertAction.CloseTestSession -> DevText.CLOSE
 }
 
 @Composable
