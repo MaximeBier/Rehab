@@ -14,7 +14,7 @@ android {
         applicationId = "rehab.app"
         minSdk = 34
         targetSdk = 37
-        versionCode = 16
+        versionCode = 17
         versionName = "0.9.0"
     }
     buildTypes {
