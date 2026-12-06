@@ -14,5 +14,20 @@ class PrefsSettingsRepo(private val prefs: SharedPreferences) : SettingsRepo {
         prefs.edit().putString(KEY, SettingsCodec.encode(settings)).apply()
     }
 
+    /** JSON tel qu'enregistré, `null` si aucun réglage n'a jamais été enregistré (session de test). */
+    fun rawJson(): String? = prefs.getString(KEY, null)
+
+    /**
+     * Remet un JSON enregistré par [rawJson] (fermeture d'une session de test). Lève s'il ne se décode pas : rien
+     * n'est alors touché, jamais de retour silencieux aux réglages par défaut. `null` : aucun réglage enregistré.
+     */
+    @Synchronized
+    fun restoreRaw(json: String?) {
+        val settings = if (json == null) Settings.DEFAULT else SettingsCodec.decode(json)
+        val editor = if (json == null) prefs.edit().remove(KEY) else prefs.edit().putString(KEY, json)
+        check(editor.commit()) { "écriture des réglages impossible" }
+        cached = settings
+    }
+
     private companion object { const val KEY = "settings_json" }
 }

@@ -12,5 +12,7 @@ class RehabApp : Application() {
         super.onCreate()
         graph = AppGraph(this)
         AndroidRulesNotifier.createChannel(this)
+        // Mode développeur : reprend une fermeture interrompue, ferme une session expirée (hors fil principal : Room).
+        Thread({ graph.session.recoverAtStartup() }, "rehab-dev-recover").start()
     }
 }

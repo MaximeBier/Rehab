@@ -8,6 +8,7 @@ import android.content.IntentFilter
 import android.graphics.Rect
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -27,6 +28,8 @@ import rehab.rules.catalog.InstagramRules
 import rehab.rules.SnapshotBuilder
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Pièce d'assemblage du pipeline : reçoit les événements d'accessibilité d'Instagram et de X,
@@ -82,7 +85,8 @@ class RehabAccessibilityService : AccessibilityService() {
      */
     private val purgeRunnable = object : Runnable {
         override fun run() {
-            safely { graph.usageLog.purgeBefore(graph.clock.now().minus(USAGE_RETENTION)) }
+            // Pas pendant une session de test : l'heure de l'app peut être avancée, la purge effacerait de vrais usages.
+            safely { if (!graph.session.isActive()) graph.usageLog.purgeBefore(graph.clock.now().minus(USAGE_RETENTION)) }
             engine.postDelayed(this, PURGE_INTERVAL.toMillis())
         }
     }
@@ -203,6 +207,23 @@ class RehabAccessibilityService : AccessibilityService() {
             engine.postDelayed(::hideTestOverlay, 5000)
         }
     }
+
+    /**
+     * Exécute [block] sur le fil "rehab-engine" et attend sa fin (2 s au plus). Pour le mode développeur, appelé
+     * depuis un autre fil : `usageTracker` ne doit être touché que depuis ce fil. Faux si le délai est dépassé.
+     */
+    fun runOnEngine(block: () -> Unit): Boolean {
+        if (Looper.myLooper() == engineThread.looper) { block(); return true }
+        val done = CountDownLatch(1)
+        var error: Throwable? = null
+        engine.post { try { block() } catch (e: Throwable) { error = e } finally { done.countDown() } }
+        val finished = done.await(2, TimeUnit.SECONDS)
+        error?.let { throw it }
+        return finished
+    }
+
+    /** Relance l'analyse de l'écran courant (mode développeur : une commande a changé la décision). */
+    fun reevaluate() { engine.post(processRunnable) }
 
     /** Ne retire que l'overlay de test : un vrai blocage apparu entre-temps reste affiché. Thread "rehab-engine". */
     private fun hideTestOverlay() {

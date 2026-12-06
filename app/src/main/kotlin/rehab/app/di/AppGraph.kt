@@ -6,6 +6,11 @@ import rehab.app.data.RoomEventLog
 import rehab.app.data.RoomStreakRecordRepo
 import rehab.app.data.RoomUsageLog
 import rehab.app.data.StatsPrefs
+import rehab.app.data.TestMarker
+import rehab.app.dev.DevClock
+import rehab.app.dev.DevSession
+import rehab.app.service.RehabAccessibilityService
+import rehab.domain.model.Event
 import rehab.app.data.db.RehabDatabase
 import rehab.app.stats.AndroidUsageHistory
 import rehab.app.stats.UsageHistory
@@ -33,10 +38,15 @@ import rehab.rules.SnapshotBuilder
 import java.io.File
 
 class AppGraph(context: Context) {
-    val clock: Clock = SystemClock()
+    // Mode développeur : la session de test décale l'heure de l'app et marque les lignes écrites pendant elle.
+    val session = DevSession(context.getSharedPreferences(DevSession.PREFS, Context.MODE_PRIVATE))
+    val clock: Clock = DevClock(SystemClock(), session::offsetMillis)
+    private val marker = TestMarker { session.isActive() }
     val db = RehabDatabase.create(context)
-    val usageLog = RoomUsageLog(db.usageIntervals())
-    val eventLog = RoomEventLog(db.events())
+    val usageLog = RoomUsageLog(db.usageIntervals(), marker)
+    val eventLog = RoomEventLog(db.events(), marker = marker)
+    /** Premier lancement terminé (`onboarding_done`), lu par `MainActivity`. */
+    val uiPrefs = context.getSharedPreferences("rehab_ui", Context.MODE_PRIVATE)
     val streakRecord = RoomStreakRecordRepo(db.streakRecord(), clock)
     val settingsRepo = PrefsSettingsRepo(context.getSharedPreferences("rehab_settings", Context.MODE_PRIVATE))
     // Onglet Stats (v0.4.0) : saisie manuelle « avant Rehab » et lecture de l'historique Android.
@@ -44,9 +54,9 @@ class AppGraph(context: Context) {
     val usageHistory: UsageHistory = AndroidUsageHistory(context)
 
     val schedule = Schedule({ settingsRepo.get().nights }, clock::zone)
-    val streak = Streak(schedule, eventLog, streakRecord)
-    val unlock = UnlockPolicy(settingsRepo, schedule, eventLog, streak)
-    val policy = PolicyEngine(settingsRepo, schedule, SlidingQuota(), unlock, usageLog)
+    val streak = Streak(schedule, eventLog, streakRecord, session::overrides)
+    val unlock = UnlockPolicy(settingsRepo, schedule, eventLog, streak, session::overrides)
+    val policy = PolicyEngine(settingsRepo, schedule, SlidingQuota(), unlock, usageLog, session::overrides)
     val settingsGuard = SettingsGuard(settingsRepo, schedule, policy)
     val usageTracker = UsageTracker(usageLog)
     val degraded = DegradedModeTracker()
@@ -64,4 +74,22 @@ class AppGraph(context: Context) {
 
     val notifier = AndroidRulesNotifier(context)
     val versionChecker = VersionChecker(PackageManagerVersions(context.packageManager), catalog, degraded, eventLog, notifier, clock)
+
+    init {
+        session.data = object : DevSession.Data {
+            override fun deleteTestRows() { db.runInTransaction { usageLog.deleteTest(); eventLog.deleteTest() } }
+            override fun countTestRows() = usageLog.countTest() + eventLog.countTest()
+            override fun settingsJson() = settingsRepo.rawJson()
+            override fun restoreSettings(json: String?) = settingsRepo.restoreRaw(json)
+            override fun onboardingDone() = uiPrefs.getBoolean(ONBOARDING_DONE, false)
+            override fun restoreOnboarding(done: Boolean) { check(uiPrefs.edit().putBoolean(ONBOARDING_DONE, done).commit()) }
+            // `usageTracker` est confiné au fil "rehab-engine" : on y passe quand le service tourne.
+            override fun closeOpenUsage() {
+                RehabAccessibilityService.instance?.runOnEngine { usageTracker.recover() } ?: usageTracker.recover()
+            }
+            override fun logError(message: String) = eventLog.appendUnmarked(Event.Error(clock.now(), message))
+        }
+    }
+
+    companion object { const val ONBOARDING_DONE = "onboarding_done" }
 }
